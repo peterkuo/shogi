@@ -293,7 +293,7 @@ test('archive index is complete, newest first, with isolated, fixed, licensed co
     assert.match(html,/MIT License/);
     assert.doesNotMatch(html,/serviceWorker|goatcounter|indexedDB|sessionStorage|\bfetch\s*\(/i);
     for (const call of html.matchAll(/localStorage\.\w+\((.*)/g)) {
-      assert.ok(call[1].startsWith("'archive:xiangqi:"+version+":' + "),file);
+      assert.ok(call[1].startsWith("'archive:shogi:"+version+":' + "),file);
     }
   }
   assert.deepEqual(readdirSync('history').sort(),files.sort());
@@ -306,4 +306,22 @@ test('archive builder refuses networked, unlicensed or unsupported storage copie
   assert.throws(()=>fixedHTML(html+'fetch(url)',version,license));
   assert.throws(()=>fixedHTML(html,version,''));
   assert.throws(()=>fixedHTML(html+'localStorage.clear()',version,license));
+});
+
+test('R2 spec baseline: OG meta, tokens, reduced motion, schemaVersion, error hatch & R053 share', () => {
+  const page = read('index.html');
+  const css = read('style.css');
+  const app = read('app.js');
+  assert.match(page, /property="og:type" content="website"/);
+  assert.match(page, /property="og:title"/);
+  assert.match(page, /property="og:description"/);
+  assert.match(page, /id="shareNativeBtn"/);
+  assert.match(page, /id="errorBanner"/);
+  for (const token of ['--bg:', '--surface:', '--ink:', '--accent:', '--line:', '--radius:', '--tap-min:']) {
+    assert.ok(css.includes(token), 'Missing token ' + token);
+  }
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(app, /schemaVersion/);
+  assert.match(app, /unhandledrejection/);
+  assert.match(app, /navigator\.share/);
 });

@@ -6,6 +6,9 @@
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f4f1e8">
   <meta name="description" content="Shogi — offline Japanese Chess against a 6-level AI with move evaluation, classic study, Tsume-Shogi setup, online P2P, and SFEN/KIF/CSA support.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Shogi — 將棋">
+  <meta property="og:description" content="Offline Japanese Chess (9×9 Hon-Shogi) against a 6-level calibrated AI with move evaluation, classic study, Tsume-Shogi setup, online P2P, and SFEN/KIF/CSA support.">
   <title>Shogi</title>
   <meta name="robots" content="noindex">
   <style>
@@ -14,18 +17,20 @@
   --surface: #fbf9f3;
   --surface-alt: #ece6d8;
   --ink: #2c2a26;
-  --muted: #6b665c;
+  --muted: #5b564c;
   --accent: #38574a;
   --accent-ink: #ffffff;
   --danger: #a93226;
   --crimson: #b52b27;
-  --border: #d8d0be;
+  --line: #d8d0be;
+  --border: var(--line);
   --wood-light: #e7c98f;
   --wood-dark: #d2ab67;
   --koma-face: #f6ebd1;
   --koma-edge: #b9935a;
   --top-gap: 12px;
   --radius: 10px;
+  --tap-min: 44px;
 }
 
 *, *::before, *::after {
@@ -59,6 +64,8 @@ main {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(216, 208, 190, 0.72);
 }
 
 .title-group {
@@ -90,6 +97,7 @@ main {
   font-size: 0.75rem;
   color: var(--muted);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .top-controls {
@@ -105,27 +113,47 @@ select, button, input[type="text"], input[type="search"], textarea {
   color: var(--ink);
 }
 
+:is(button, select, input, textarea, a, summary, [role="button"]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button {
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease, box-shadow 0.15s ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
 .top-controls select, .top-controls button {
-  height: 36px;
+  min-height: var(--tap-min);
   border-radius: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--surface);
-  padding: 0 8px;
+  padding: 0 9px;
   cursor: pointer;
   white-space: nowrap;
 }
 
 #language {
-  min-width: 7.4rem;
+  min-width: 7.2rem;
 }
 
 #quickShareBtn, #help {
-  width: 36px;
+  width: var(--tap-min);
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
+}
+
+.top-controls button:hover:not(:disabled),
+.top-controls select:hover:not(:disabled) {
+  background: var(--surface-alt);
 }
 
 .pvp-badge {
@@ -146,10 +174,20 @@ select, button, input[type="text"], input[type="search"], textarea {
   gap: 8px;
   padding: 7px 11px;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  min-height: 38px;
+  min-height: var(--tap-min);
   font-size: 0.92rem;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.status-bar.is-check {
+  background: #fdf0ee;
+  border-color: #d99b94;
+}
+
+.status-bar.is-check #statusText {
+  color: var(--danger);
 }
 
 #statusText {
@@ -168,13 +206,15 @@ select, button, input[type="text"], input[type="search"], textarea {
   font-size: 0.84rem;
   font-weight: 600;
   color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }
 
 .mini-pill, .pill-btn {
-  padding: 4px 10px;
+  min-height: 36px;
+  padding: 4px 11px;
   font-size: 0.82rem;
   border-radius: 999px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--surface);
   cursor: pointer;
   white-space: nowrap;
@@ -184,6 +224,25 @@ select, button, input[type="text"], input[type="search"], textarea {
   background: var(--accent);
   color: var(--accent-ink);
   border-color: var(--accent);
+}
+
+/* Error escape banner */
+.error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: #fdf3f1;
+  border: 1px solid #d99b94;
+  color: #5c1f19;
+  font-size: 0.88rem;
+}
+
+.error-banner[hidden] {
+  display: none;
 }
 
 /* Banners */
@@ -227,11 +286,13 @@ select, button, input[type="text"], input[type="search"], textarea {
 
 .move-chip {
   flex: 0 0 auto;
-  padding: 3px 7px;
+  min-height: 32px;
+  padding: 3px 8px;
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
   font-size: 0.83rem;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -274,23 +335,26 @@ select, button, input[type="text"], input[type="search"], textarea {
 .komadai-label {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #4b3920;
+  color: #3d2d17;
   margin-right: 4px;
   white-space: nowrap;
 }
 
 .komadai-empty {
   font-size: 0.78rem;
-  color: #6b5434;
+  color: #4b3920;
 }
 
 .hand-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 3px;
-  padding: 3px 8px;
+  min-width: 40px;
+  min-height: 38px;
+  padding: 3px 9px;
   border-radius: 6px;
-  border: 1px solid #9f7c45;
+  border: 1px solid #8c6c39;
   background: var(--koma-face);
   color: var(--ink);
   font-weight: 700;
@@ -314,7 +378,8 @@ select, button, input[type="text"], input[type="search"], textarea {
 .hand-count {
   font-size: 0.76rem;
   font-weight: 600;
-  opacity: 0.85;
+  opacity: 0.9;
+  font-variant-numeric: tabular-nums;
 }
 
 .hand-setup-ctrl {
@@ -373,10 +438,10 @@ select, button, input[type="text"], input[type="search"], textarea {
 }
 
 .action-bar button {
-  min-height: 40px;
+  min-height: var(--tap-min);
   padding: 6px 10px;
   border-radius: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--surface);
   display: inline-flex;
   align-items: center;
@@ -405,9 +470,9 @@ select, button, input[type="text"], input[type="search"], textarea {
 }
 
 .eval-mini-sel {
-  height: 40px;
+  min-height: var(--tap-min);
   border-radius: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--surface);
   padding: 0 6px;
   font-size: 0.82rem;
@@ -446,9 +511,10 @@ select, button, input[type="text"], input[type="search"], textarea {
 }
 
 .study-controls button, .setup-actions button {
-  padding: 6px 10px;
+  min-height: var(--tap-min);
+  padding: 6px 12px;
   border-radius: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--surface);
   cursor: pointer;
   font-size: 0.84rem;
@@ -503,9 +569,10 @@ select, button, input[type="text"], input[type="search"], textarea {
 }
 
 .small-btn {
-  padding: 5px 10px;
-  border-radius: 7px;
-  border: 1px solid var(--border);
+  min-height: var(--tap-min);
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
   background: var(--surface);
   cursor: pointer;
   font-size: 0.84rem;
@@ -534,6 +601,7 @@ dialog.compact-modal {
 
 dialog::backdrop {
   background: rgba(26, 24, 20, 0.48);
+  backdrop-filter: blur(2px);
 }
 
 .modal-head {
@@ -550,12 +618,17 @@ dialog::backdrop {
 }
 
 .icon-close {
-  width: 32px;
-  height: 32px;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: transparent;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -568,10 +641,11 @@ dialog::backdrop {
 
 .menu-item {
   width: 100%;
+  min-height: var(--tap-min);
   text-align: left;
   padding: 10px 12px;
   border-radius: 9px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--bg);
   cursor: pointer;
   font-weight: 600;
@@ -597,9 +671,10 @@ dialog::backdrop {
 }
 
 .btn-row button, .modal-actions button {
+  min-height: var(--tap-min);
   padding: 8px 12px;
   border-radius: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--bg);
   cursor: pointer;
   font-weight: 600;
@@ -715,15 +790,25 @@ dialog::backdrop {
 }
 
 .offline-link {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
   margin: 6px 0;
-  padding: 7px 12px;
+  padding: 7px 14px;
   border-radius: 8px;
   background: var(--accent);
   color: var(--accent-ink);
   text-decoration: none;
   font-weight: 600;
   font-size: 0.88rem;
+}
+
+#versions [hidden] {
+  display: none;
+}
+
+#pastVersions a:active {
+  opacity: 0.72;
 }
 
 .help-footer {
@@ -765,12 +850,12 @@ dialog::backdrop {
   border-radius: 6px;
 }
 
-/* Toast (Top-layer popover) */
+/* Toast (Top-layer popover, non-shifting, ~1.8s fade-out) */
 .app-toast {
   position: fixed;
   margin: 0;
   inset: auto;
-  padding: 7px 13px;
+  padding: 8px 14px;
   border-radius: 999px;
   border: 1px solid var(--accent);
   background: var(--accent);
@@ -778,6 +863,15 @@ dialog::backdrop {
   font-size: 0.84rem;
   font-weight: 600;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  pointer-events: none;
+}
+
+.app-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 /* Desktop 2-column layout (aligned with xiangqi) */
@@ -798,7 +892,7 @@ dialog::backdrop {
   .topbar { grid-area: top; }
   .board-stage { grid-area: board; }
   .status-bar { grid-area: status; }
-  #pvpConsentBanner, #pvpOppAssistBar, #pvpDrawResignBar, #copyFallbackRow { grid-area: banners; }
+  #errorBanner, #pvpConsentBanner, #pvpOppAssistBar, #pvpDrawResignBar, #copyFallbackRow { grid-area: banners; }
   .move-log {
     grid-area: log;
     flex-wrap: wrap;
@@ -817,12 +911,21 @@ dialog::backdrop {
 /* Mobile compact safety (390x844 zero horizontal overflow) */
 @media (max-width: 520px) {
   main { padding-left: 8px; padding-right: 8px; }
-  .top-controls { width: 100%; justify-content: flex-end; }
-  #language { min-width: 7.4rem; }
+  .top-controls { width: 100%; justify-content: flex-end; gap: 5px; }
+  #language { min-width: 6.8rem; }
   .action-bar { gap: 6px; }
   .move-slot, .eval-slot, .end-slot { width: 100%; }
   .move-slot button, .end-slot button, #evalBtn { flex: 1; padding: 6px 6px; font-size: 0.83rem; }
   .eval-mini-sel { max-width: 96px; font-size: 0.78rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 </style>
 </head>
@@ -848,6 +951,15 @@ dialog::backdrop {
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
+
+    <div id="errorBanner" class="error-banner" hidden role="alert">
+      <span id="errorBannerText" data-text="errorNotice">An unexpected error occurred. You can reset settings or reload.</span>
+      <div class="pvp-banner-actions">
+        <button id="errorResetBtn" type="button" class="small-btn" data-text="errorReset">Reset settings</button>
+        <button id="errorReloadBtn" type="button" class="small-btn primary-btn" data-text="errorReload">Reload</button>
+        <button id="errorDismissBtn" type="button" class="icon-close" aria-label="Close">×</button>
+      </div>
+    </div>
 
     <div class="status-bar" role="status" aria-live="polite">
       <span id="statusText"></span>
@@ -1119,7 +1231,8 @@ dialog::backdrop {
     <div id="shareQrBox" class="qr-box"></div>
     <p id="shareUrlLabel" class="share-url" dir="ltr"></p>
     <div class="btn-row">
-      <button id="shareCopyLinkBtn" type="button" class="primary-btn" data-text="shareCopyLink">Copy Link</button>
+      <button id="shareNativeBtn" type="button" class="primary-btn" data-text="shareNative">Share…</button>
+      <button id="shareCopyLinkBtn" type="button" data-text="shareCopyLink">Copy Link</button>
       <button id="shareCopySfenBtn" type="button" data-text="shareCopySfen">Copy SFEN</button>
       <button id="shareCopyKifBtn" type="button" data-text="shareCopyKif">Copy KIF</button>
     </div>
@@ -1169,7 +1282,7 @@ SOFTWARE.</pre></details>
 
   <div id="appToast" popover="manual" class="app-toast" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1287,12 +1400,18 @@ const messages = {
     ioImportOk: 'Record loaded ({n} moves)',
     ioImportErr: 'Could not parse record. Check SFEN / KIF / CSA format.',
     shareTitle: 'Share Game',
+    shareNative: 'Share…',
+    shareAppText: 'Play offline Japanese Chess (Shogi) with 6-level AI, Tsume-Shogi & P2P.',
     shareCopyLink: 'Copy Link',
     shareCopySfen: 'Copy SFEN',
     shareCopyKif: 'Copy KIF',
     shareRoomLink: 'Copy Room Invite',
     shareSpectateLink: 'Copy Spectate Link',
     shareCopied: 'Copied!',
+    copyFallbackLabel: 'Select & copy:',
+    errorNotice: 'An unexpected error occurred. You can reset settings or reload.',
+    errorReset: 'Reset settings',
+    errorReload: 'Reload',
     pvpTitle: 'Online P2P & Spectators',
     pvpCreate: 'Create Room',
     pvpJoin: 'Join Room',
@@ -1331,7 +1450,7 @@ const messages = {
     helpTitle: 'Shogi Guide',
     helpRules: '<strong>Standard Hon-Shogi Rules:</strong> 9×9 board, Sente ☗ moves first. Captured pieces join your hand (Komadai) and may be dropped on empty squares. Enforces <strong>Nifu</strong> (no two unpromoted pawns on one file), <strong>Uchifuzume</strong> (no drop-pawn checkmate), mandatory promotion on dead ranks, <strong>Sennichite</strong> (4-fold repetition; perpetual check loses), and <strong>Impasse Declaration</strong> (King + 10 pieces in enemy zone, ≥28 pts Sente / ≥27 pts Gote).',
     helpLevels: '<strong>6 Calibrated AI Levels:</strong> Lv.1 Beginner to Lv.6 Expert (pure JS search with Zobrist TT, PVS, quiescence, and Komadai evaluation). Lv.3–6 never miss mate-in-1; Lv.4–6 are 100% deterministic. Single-player Evaluate adjusts expected win rate to your chosen opponent level.',
-    helpShortcuts: '<strong>Controls & Study:</strong> Tap a piece (or hand piece) then tap destination. Tap any move in the scrollable log to review, evaluate, or branch off. Export or paste SFEN, USI, KIF, or CSA records anytime.',
+    helpShortcuts: '<strong>Controls & Study:</strong> Tap a piece (or hand piece) then tap destination. Tap any move in the scrollable log to review, evaluate, or branch off. Export or paste SFEN, USI, KIF, or CSA records anytime. Shortcuts: <strong>Esc</strong> (close dialog / clear selection), <strong>?</strong> (help), <strong>Ctrl/⌘+S</strong> (download offline HTML).',
     checkUpdate: 'Check & install update',
     checking: 'Checking…',
     latest: 'Already up to date.',
@@ -1468,12 +1587,18 @@ const messages = {
     ioImportOk: '已匯入棋譜（共 {n} 手）',
     ioImportErr: '無法解析棋譜，請確認 SFEN / KIF / CSA 格式。',
     shareTitle: '分享對局',
+    shareNative: '系統分享…',
+    shareAppText: '推薦這款離線將棋 Web App：6 級 AI、局勢評估、名局打譜與詰將棋、連線雙人。',
     shareCopyLink: '複製連結',
     shareCopySfen: '複製 SFEN',
     shareCopyKif: '複製 KIF',
     shareRoomLink: '複製開房邀請連結',
     shareSpectateLink: '複製觀戰連結',
     shareCopied: '已複製！',
+    copyFallbackLabel: '請選取複製：',
+    errorNotice: '發生未預期的錯誤，可嘗試重設設定或重新載入。',
+    errorReset: '重設設定',
+    errorReload: '重新載入',
     pvpTitle: '線上雙人 P2P 與觀戰',
     pvpCreate: '建立房間',
     pvpJoin: '加入房間',
@@ -1512,7 +1637,7 @@ const messages = {
     helpTitle: '將棋操作與規則說明',
     helpRules: '<strong>標準本將棋規則：</strong>9×9 盤面，先手 ☗ 先行。吃掉的敵子會進入己方持駒台，可於空白格打入。嚴格實作<strong>二步</strong>（同筋不可有兩枚未成步）、<strong>打步詰</strong>（禁止打步直接將死）、無處可去強制成駒、<strong>千日手</strong>（同局面含持駒出現 4 次判和；連續王手千日手判王手方負）與<strong>入玉宣言</strong>（玉與 10 枚己子入敵陣，大駒 5 分／小駒 1 分，先手 ≥28 分／後手 ≥27 分即可宣言獲勝）。',
     helpLevels: '<strong>六級校準 AI 引擎：</strong>Lv.1 入門新手至 Lv.6 頂尖高手（純 JS 置換表 + PVS + 靜態搜尋 + 持駒與圍玉評估）。Lv.3–6 一步必殺／必防 0% 漏算，Lv.4–6 完全確定性無抖動。單人對電腦時，「◎ 評估」會依當前對手難度換算實際預期勝率；雙人、打譜與擺殘局維持客觀最強勝率。',
-    helpShortcuts: '<strong>操作與棋譜：</strong>點擊盤面或持駒台棋子再點落點。點選上方棋譜任一手可跳步檢視、評估或從該步分支續下；「存／讀棋譜」支援 SFEN、USI、KIF 與 CSA 手動貼上還原。',
+    helpShortcuts: '<strong>操作與棋譜：</strong>點擊盤面或持駒台棋子再點落點。點選上方棋譜任一手可跳步檢視、評估或從該步分支續下；「存／讀棋譜」支援 SFEN、USI、KIF 與 CSA 手動貼上還原。快捷鍵：<strong>Esc</strong>（關彈窗／取消選取）、<strong>?</strong>（說明）、<strong>Ctrl/⌘+S</strong>（下載離線單檔）。',
     checkUpdate: '檢查更新並安裝',
     checking: '檢查更新中…',
     latest: '目前已是最新版本。',
@@ -1649,12 +1774,18 @@ const messages = {
     ioImportOk: '已导入棋谱（共 {n} 手）',
     ioImportErr: '无法解析棋谱，请确认 SFEN / KIF / CSA 格式。',
     shareTitle: '分享对局',
+    shareNative: '系统分享…',
+    shareAppText: '推荐这款离线将棋 Web App：6 级 AI、局势评估、名局打谱与诘将棋、联机双人。',
     shareCopyLink: '复制链接',
     shareCopySfen: '复制 SFEN',
     shareCopyKif: '复制 KIF',
     shareRoomLink: '复制开房邀请链接',
     shareSpectateLink: '复制观战链接',
     shareCopied: '已复制！',
+    copyFallbackLabel: '请选取复制：',
+    errorNotice: '发生未预期的错误，可尝试重置设置或重新加载。',
+    errorReset: '重置设置',
+    errorReload: '重新加载',
     pvpTitle: '联机双人 P2P 与观战',
     pvpCreate: '创建房间',
     pvpJoin: '加入房间',
@@ -1693,7 +1824,7 @@ const messages = {
     helpTitle: '将棋操作与规则说明',
     helpRules: '<strong>标准本将棋规则：</strong>9×9 盘面，先手 ☗ 先行。吃子进持驹台可打入。严格执行<strong>二步</strong>、<strong>打步诘</strong>、无处可去强制成驹、<strong>千日手</strong>（连续王手千日手判王手方负）与<strong>入玉宣言</strong>。',
     helpLevels: '<strong>六级校准 AI 引擎：</strong>Lv.1 入门新手至 Lv.6 顶尖高手，Lv.3–6 零漏杀，Lv.4–6 完全确定性。单人对电脑时评估依当前对手难度换算预期胜率。',
-    helpShortcuts: '<strong>操作与棋谱：</strong>点击盘面或持驹台棋子再点落点。点击上方棋谱任一手可跳步检视、评估或分支续下；支持 SFEN / USI / KIF / CSA 粘贴导入。',
+    helpShortcuts: '<strong>操作与棋谱：</strong>点击盘面或持驹台棋子再点落点。点击上方棋谱任一手可跳步检视、评估或分支续下；支持 SFEN / USI / KIF / CSA 粘贴导入。快捷键：<strong>Esc</strong>（关闭弹窗／取消选取）、<strong>?</strong>（说明）、<strong>Ctrl/⌘+S</strong>（下载离线单文件）。',
     checkUpdate: '检查更新并安装',
     checking: '检查更新中…',
     latest: '已是最新版本。',
@@ -1830,12 +1961,18 @@ const messages = {
     ioImportOk: '棋譜を読み込みました（{n}手）',
     ioImportErr: '棋譜を解析できませんでした。',
     shareTitle: '対局を共有',
+    shareNative: '共有…',
+    shareAppText: '6段階AI・形勢評価・名局・詰将棋・P2P対戦対応のオフライン将棋 Web アプリ。',
     shareCopyLink: 'リンクをコピー',
     shareCopySfen: 'SFEN をコピー',
     shareCopyKif: 'KIF をコピー',
     shareRoomLink: '対戦招待リンクをコピー',
     shareSpectateLink: '観戦リンクをコピー',
     shareCopied: 'コピーしました！',
+    copyFallbackLabel: '選択してコピー：',
+    errorNotice: '予期しないエラーが発生しました。設定リセットまたは再読み込みをお試しください。',
+    errorReset: '設定リセット',
+    errorReload: '再読み込み',
     pvpTitle: 'オンライン P2P・観戦',
     pvpCreate: '部屋を作る',
     pvpJoin: '部屋に入る',
@@ -1874,7 +2011,7 @@ const messages = {
     helpTitle: '将棋ガイド',
     helpRules: '<strong>本将棋ルール：</strong>9×9盤、先手 ☗ 先行。二歩・打ち歩詰め・行き所のない駒・連続王手の千日手（反則負け）・27点入玉宣言法に完全対応。',
     helpLevels: '<strong>6段階AI：</strong>Lv.1〜Lv.6まで段階調整済み。Lv.3〜6は1手詰の見落とし0%、Lv.4〜6は完全決定論。',
-    helpShortcuts: '<strong>操作：</strong>盤上や持駒をタップして着手。棋譜欄から任意の手へ戻って検討・分岐再開が可能です。',
+    helpShortcuts: '<strong>操作：</strong>盤上や持駒をタップして着手。棋譜欄から任意の手へ戻って検討・分岐再開が可能です。ショートカット：<strong>Esc</strong>（閉じる／選択解除）、<strong>?</strong>（ヘルプ）、<strong>Ctrl/⌘+S</strong>（オフライン HTML 保存）。',
     checkUpdate: '更新を確認して適用',
     checking: '確認中…',
     latest: '最新バージョンです。',
@@ -1903,20 +2040,20 @@ const messages = {
 
 // Complete translations for the remaining 14 languages (all 18 languages supported cleanly)
 const EXTRA_LANGS = {
-  ko: { appTitle: '쇼기', autoLang: '자동', share: '공유', help: '도움말', undo: '무르기', redo: '앞으로', swap: '선후 교대', evaluate: '평가', newGameShort: '새 대국', modesMenu: '모드', sente: '선후 ☗', gote: '후수 ☖', checkUpdate: '업데이트 확인 및 설치', updates: '설치된 앱은 "업데이트 확인 및 설치"를 누를 때까지 현재 버전을 유지합니다.', browserUpdates: '브라우저 탭에서는 새로고침 시 최신 버전을 자동 확인합니다.', downloadHelp: '단일 오프라인 HTML 파일을 저장해 오프라인에서 대국하세요.', fixedVersion: '이 오프라인 HTML 파일은 저장된 버전으로 고정되며 온라인에서도 자동 업데이트되지 않습니다.' },
-  es: { appTitle: 'Shogi', autoLang: 'Auto', share: 'Compartir', help: 'Ayuda', undo: 'Deshacer', redo: 'Avanzar', swap: 'Cambiar', evaluate: 'Evaluar', newGameShort: 'Nueva', modesMenu: 'Modos', checkUpdate: 'Buscar e instalar actualización', updates: 'Las apps instaladas conservan su versión hasta pulsar "Buscar e instalar actualización".', browserUpdates: 'En una pestaña del navegador, recargar comprueba nuevas versiones.', downloadHelp: 'Guarda un archivo HTML autónomo (Ctrl+S / ⌘S) para jugar sin conexión.', fixedVersion: 'Este archivo HTML sin conexión queda fijo en su versión guardada.' },
-  pt: { appTitle: 'Shogi', autoLang: 'Auto', share: 'Partilhar', help: 'Ajuda', undo: 'Desfazer', redo: 'Avançar', swap: 'Trocar', evaluate: 'Avaliar', newGameShort: 'Novo jogo', modesMenu: 'Modos', checkUpdate: 'Verificar e instalar atualização', updates: 'Apps instalados mantêm a versão até clicar em "Verificar e instalar atualização".', browserUpdates: 'No navegador, atualizar a página verifica novas versões automaticamente.', downloadHelp: 'Salve um arquivo HTML único (Ctrl+S / ⌘S) para jogar offline.', fixedVersion: 'Este arquivo HTML offline permanece fixo na versão salva.' },
-  fr: { appTitle: 'Shogi', autoLang: 'Auto', share: 'Partager', help: 'Aide', undo: 'Annuler', redo: 'Avancer', swap: 'Inverser', evaluate: 'Évaluer', newGameShort: 'Nouvelle', modesMenu: 'Modes', checkUpdate: 'Vérifier et installer', updates: 'Les applications installées restent sur leur version jusqu’à « Vérifier et installer ».', browserUpdates: 'Dans le navigateur, actualiser vérifie automatiquement les nouvelles versions.', downloadHelp: 'Enregistrez un fichier HTML autonome (Ctrl+S / ⌘S) pour jouer hors ligne.', fixedVersion: 'Ce fichier HTML hors ligne reste figé à sa version enregistrée.' },
-  de: { appTitle: 'Shogi', autoLang: 'Auto', share: 'Teilen', help: 'Hilfe', undo: 'Zurück', redo: 'Vorwärts', swap: 'Wechseln', evaluate: 'Bewerten', newGameShort: 'Neu', modesMenu: 'Modi', checkUpdate: 'Update prüfen & installieren', updates: 'Installierte Apps bleiben auf ihrer Version bis zu „Update prüfen & installieren“.', browserUpdates: 'Im Browser prüft Neuladen automatisch auf neuere Versionen.', downloadHelp: 'Speichern Sie eine eigenständige HTML-Datei (Strg+S / ⌘S) für Offline-Spiele.', fixedVersion: 'Diese eigenständige HTML-Datei bleibt auf ihrer gespeicherten Version.' },
-  it: { appTitle: 'Shogi', autoLang: 'Auto', share: 'Condividi', help: 'Guida', undo: 'Annulla', redo: 'Avanti', swap: 'Scambia', evaluate: 'Valuta', newGameShort: 'Nuova', modesMenu: 'Modi', checkUpdate: 'Controlla e installa', updates: 'Le app installate restano sulla versione attuale finché non premi "Controlla e installa".', browserUpdates: 'Nel browser, ricaricare controlla automaticamente gli aggiornamenti.', downloadHelp: 'Salva un singolo file HTML (Ctrl+S / ⌘S) per giocare offline.', fixedVersion: 'Questo file HTML offline rimane fisso alla versione salvata.' },
-  ru: { appTitle: 'Сёги', autoLang: 'Авто', share: 'Поделиться', help: 'Справка', undo: 'Назад', redo: 'Вперёд', swap: 'Смена', evaluate: 'Оценка', newGameShort: 'Новая', modesMenu: 'Режимы', checkUpdate: 'Проверить и установить', updates: 'Установленные приложения сохраняют версию до нажатия «Проверить и установить».', browserUpdates: 'В браузере обновление страницы автоматически проверяет новую версию.', downloadHelp: 'Сохраните автономный HTML-файл (Ctrl+S / ⌘S) для игры офлайн.', fixedVersion: 'Этот автономный HTML-файл зафиксирован на сохранённой версии.' },
-  tr: { appTitle: 'Şogi', autoLang: 'Oto', share: 'Paylaş', help: 'Yardım', undo: 'Geri Al', redo: 'İleri', swap: 'Değiş', evaluate: 'Değerlendir', newGameShort: 'Yeni', modesMenu: 'Modlar', checkUpdate: 'Güncellemeyi denetle ve yükle', updates: 'Yüklü uygulamalar "Güncellemeyi denetle ve yükle" tıklanana kadar mevcut sürümde kalır.', browserUpdates: 'Tarayıcıda yenilemek yeni sürümleri otomatik denetler.', downloadHelp: 'Çevrimdışı oynamak için tek bir HTML dosyası kaydedin (Ctrl+S / ⌘S).', fixedVersion: 'Bu çevrimdışı HTML dosyası kaydedilen sürümde sabit kalır.' },
-  ar: { appTitle: 'شوغي', autoLang: 'تلقائي', share: 'مشاركة', help: 'مساعدة', undo: 'تراجع', redo: 'تقدم', swap: 'تبديل', evaluate: 'تقييم', newGameShort: 'جديد', modesMenu: 'الأوضاع', checkUpdate: 'التحقق والتثبيت', updates: 'تبقى التطبيقات المثبتة على إصدارها حتى النقر على "التحقق والتثبيت".', browserUpdates: 'في المتصفح، يقوم التحديث تلقائياً بالتحقق من الإصدارات الجديدة.', downloadHelp: 'احفظ ملف HTML مستقلاً للعب دون اتصال.', fixedVersion: 'يبقى ملف HTML هذا ثابتاً على الإصدار المحفوظ حتى عند الاتصال.' },
-  hi: { appTitle: 'शोगी', autoLang: 'स्वतः', share: 'साझा करें', help: 'सहायता', undo: 'पूर्ववत', redo: 'आगे', swap: 'बदलें', evaluate: 'मूल्यांकन', newGameShort: 'नया खेल', modesMenu: 'मोड', checkUpdate: 'अपडेट जांचें और इंस्टॉल करें', updates: 'इंस्टॉल किए गए ऐप "अपडेट जांचें और इंस्टॉल करें" दबाने तक वर्तमान संस्करण पर रहते हैं।', browserUpdates: 'ब्राउज़र में रीलोड करने पर नए संस्करण स्वतः जांचे जाते हैं।', downloadHelp: 'ऑफ़लाइन खेलने के लिए एकल HTML फ़ाइल सहेजें।', fixedVersion: 'यह ऑफ़लाइन HTML फ़ाइल अपने सहेजे गए संस्करण पर स्थिर रहती है।' },
-  bn: { appTitle: 'শোগি', autoLang: 'স্বয়ংক্রিয়', share: 'শেয়ার', help: 'সাহায্য', undo: 'পূর্বাবস্থা', redo: 'এগিয়ে', swap: 'বদল', evaluate: 'মূল্যায়ন', newGameShort: 'নতুন খেলা', modesMenu: 'মোড', checkUpdate: 'আপডেট যাচাই ও ইনস্টল', updates: 'ইনস্টল করা অ্যাপ "আপডেট যাচাই ও ইনস্টল" চাপা পর্যন্ত বর্তমান সংস্করণে থাকে।', browserUpdates: 'ব্রাউজারে রিলোড করলে নতুন সংস্করণ স্বয়ংক্রিয়ভাবে যাচাই হয়।', downloadHelp: 'অফলাইনে খেলতে একটি স্বয়ংসম্পূর্ণ HTML ফাইল সংরক্ষণ করুন।', fixedVersion: 'এই অফলাইন HTML ফাইলটি সংরক্ষিত সংস্করণেই স্থির থাকে।' },
-  id: { appTitle: 'Shogi', autoLang: 'Otomatis', share: 'Bagikan', help: 'Bantuan', undo: 'Urungkan', redo: 'Maju', swap: 'Tukar', evaluate: 'Evaluasi', newGameShort: 'Baru', modesMenu: 'Mode', checkUpdate: 'Periksa & pasang pembaruan', updates: 'Aplikasi terpasang tetap pada versi ini hingga Anda menekan "Periksa & pasang pembaruan".', browserUpdates: 'Di peramban, muat ulang otomatis memeriksa versi baru.', downloadHelp: 'Simpan satu berkas HTML mandiri (Ctrl+S / ⌘S) untuk bermain luring.', fixedVersion: 'Berkas HTML luring ini tetap pada versi yang disimpan.' },
-  vi: { appTitle: 'Cờ Shogi', autoLang: 'Tự động', share: 'Chia sẻ', help: 'Trợ giúp', undo: 'Đi lại', redo: 'Đi tiếp', swap: 'Đổi bên', evaluate: 'Đánh giá', newGameShort: 'Ván mới', modesMenu: 'Chế độ', checkUpdate: 'Kiểm tra & cài cập nhật', updates: 'Ứng dụng đã cài giữ nguyên phiên bản đến khi bạn chọn "Kiểm tra & cài cập nhật".', browserUpdates: 'Trong trình duyệt, tải lại sẽ tự động kiểm tra bản mới.', downloadHelp: 'Lưu một tệp HTML độc lập (Ctrl+S / ⌘S) để chơi ngoại tuyến.', fixedVersion: 'Tệp HTML ngoại tuyến này cố định ở phiên bản đã lưu.' },
-  th: { appTitle: 'โชงิ', autoLang: 'อัตโนมัติ', share: 'แชร์', help: 'ช่วยเหลือ', undo: 'ย้อนกลับ', redo: 'เดินหน้า', swap: 'สลับฝั่ง', evaluate: 'ประเมิน', newGameShort: 'เกมใหม่', modesMenu: 'โหมด', checkUpdate: 'ตรวจสอบและติดตั้งอัปเดต', updates: 'แอปที่ติดตั้งจะคงรุ่นเดิมจนกว่าจะกด "ตรวจสอบและติดตั้งอัปเดต"', browserUpdates: 'ในเบราว์เซอร์ การรีเฟรชจะตรวจสอบรุ่นใหม่อัตโนมัติ', downloadHelp: 'บันทึกไฟล์ HTML เดี่ยว (Ctrl+S / ⌘S) เพื่อเล่นแบบออฟไลน์', fixedVersion: 'ไฟล์ HTML ออฟไลน์นี้จะคงรุ่นที่บันทึกไว้แม้เชื่อมต่ออินเทอร์เน็ต' }
+  ko: { appTitle: '쇼기', autoLang: '자동', share: '공유', shareNative: '공유…', shareCopied: '복사되었습니다!', shareAppText: '6단계 AI와 츠메쇼기를 지원하는 오프라인 쇼기 웹 앱.', copyFallbackLabel: '선택하여 복사:', errorNotice: '예기치 않은 오류가 발생했습니다. 설정을 초기화하거나 새로고침하세요.', errorReset: '설정 초기화', errorReload: '새로고침', help: '도움말', close: '닫기', undo: '무르기', redo: '앞으로', swap: '선후 교대', evaluate: '평가', newGameShort: '새 대국', modesMenu: '모드', sente: '선후 ☗', gote: '후수 ☖', checkUpdate: '업데이트 확인 및 설치', updates: '설치된 앱은 "업데이트 확인 및 설치"를 누를 때까지 현재 버전을 유지합니다.', browserUpdates: '브라우저 탭에서는 새로고침 시 최신 버전을 자동 확인합니다.', downloadHelp: '단일 오프라인 HTML 파일을 저장해 오프라인에서 대국하세요.', fixedVersion: '이 오프라인 HTML 파일은 저장된 버전으로 고정되며 온라인에서도 자동 업데이트되지 않습니다.' },
+  es: { appTitle: 'Shogi', autoLang: 'Auto', share: 'Compartir', shareNative: 'Compartir…', shareCopied: '¡Copiado!', shareAppText: 'Shogi sin conexión con IA de 6 niveles, estudios y P2P.', copyFallbackLabel: 'Selecciona y copia:', errorNotice: 'Ocurrió un error inesperado. Puedes restablecer o recargar.', errorReset: 'Restablecer', errorReload: 'Recargar', help: 'Ayuda', close: 'Cerrar', undo: 'Deshacer', redo: 'Avanzar', swap: 'Cambiar', evaluate: 'Evaluar', newGameShort: 'Nueva', modesMenu: 'Modos', checkUpdate: 'Buscar e instalar actualización', updates: 'Las apps instaladas conservan su versión hasta pulsar "Buscar e instalar actualización".', browserUpdates: 'En una pestaña del navegador, recargar comprueba nuevas versiones.', downloadHelp: 'Guarda un archivo HTML autónomo (Ctrl+S / ⌘S) para jugar sin conexión.', fixedVersion: 'Este archivo HTML sin conexión queda fijo en su versión guardada.' },
+  pt: { appTitle: 'Shogi', autoLang: 'Auto', share: 'Partilhar', shareNative: 'Partilhar…', shareCopied: 'Copiado!', shareAppText: 'Shogi offline com IA de 6 níveis, estudos e P2P.', copyFallbackLabel: 'Selecione e copie:', errorNotice: 'Ocorreu um erro inesperado. Pode repor ou recarregar.', errorReset: 'Repor definições', errorReload: 'Recarregar', help: 'Ajuda', close: 'Fechar', undo: 'Desfazer', redo: 'Avançar', swap: 'Trocar', evaluate: 'Avaliar', newGameShort: 'Novo jogo', modesMenu: 'Modos', checkUpdate: 'Verificar e instalar atualização', updates: 'Apps instalados mantêm a versão até clicar em "Verificar e instalar atualização".', browserUpdates: 'No navegador, atualizar a página verifica novas versões automaticamente.', downloadHelp: 'Salve um arquivo HTML único (Ctrl+S / ⌘S) para jogar offline.', fixedVersion: 'Este arquivo HTML offline permanece fixo na versão salva.' },
+  fr: { appTitle: 'Shogi', autoLang: 'Auto', share: 'Partager', shareNative: 'Partager…', shareCopied: 'Copié !', shareAppText: 'Shogi hors ligne avec IA 6 niveaux, études et P2P.', copyFallbackLabel: 'Sélectionnez et copiez :', errorNotice: 'Une erreur inattendue est survenue. Réinitialisez ou rechargez.', errorReset: 'Réinitialiser', errorReload: 'Recharger', help: 'Aide', close: 'Fermer', undo: 'Annuler', redo: 'Avancer', swap: 'Inverser', evaluate: 'Évaluer', newGameShort: 'Nouvelle', modesMenu: 'Modes', checkUpdate: 'Vérifier et installer', updates: 'Les applications installées restent sur leur version jusqu’à « Vérifier et installer ».', browserUpdates: 'Dans le navigateur, actualiser vérifie automatiquement les nouvelles versions.', downloadHelp: 'Enregistrez un fichier HTML autonome (Ctrl+S / ⌘S) pour jouer hors ligne.', fixedVersion: 'Ce fichier HTML hors ligne reste figé à sa version enregistrée.' },
+  de: { appTitle: 'Shogi', autoLang: 'Auto', share: 'Teilen', shareNative: 'Teilen…', shareCopied: 'Kopiert!', shareAppText: 'Offline-Shogi mit 6-stufiger KI, Studien und P2P.', copyFallbackLabel: 'Auswählen & kopieren:', errorNotice: 'Ein unerwarteter Fehler ist aufgetreten. Zurücksetzen oder neu laden.', errorReset: 'Zurücksetzen', errorReload: 'Neu laden', help: 'Hilfe', close: 'Schließen', undo: 'Zurück', redo: 'Vorwärts', swap: 'Wechseln', evaluate: 'Bewerten', newGameShort: 'Neu', modesMenu: 'Modi', checkUpdate: 'Update prüfen & installieren', updates: 'Installierte Apps bleiben auf ihrer Version bis zu „Update prüfen & installieren“.', browserUpdates: 'Im Browser prüft Neuladen automatisch auf neuere Versionen.', downloadHelp: 'Speichern Sie eine eigenständige HTML-Datei (Strg+S / ⌘S) für Offline-Spiele.', fixedVersion: 'Diese eigenständige HTML-Datei bleibt auf ihrer gespeicherten Version.' },
+  it: { appTitle: 'Shogi', autoLang: 'Auto', share: 'Condividi', shareNative: 'Condividi…', shareCopied: 'Copiato!', shareAppText: 'Shogi offline con IA a 6 livelli, studi e P2P.', copyFallbackLabel: 'Seleziona e copia:', errorNotice: 'Errore imprevisto. Puoi ripristinare o ricaricare.', errorReset: 'Ripristina', errorReload: 'Ricarica', help: 'Guida', close: 'Chiudi', undo: 'Annulla', redo: 'Avanti', swap: 'Scambia', evaluate: 'Valuta', newGameShort: 'Nuova', modesMenu: 'Modi', checkUpdate: 'Controlla e installa', updates: 'Le app installate restano sulla versione attuale finché non premi "Controlla e installa".', browserUpdates: 'Nel browser, ricaricare controlla automaticamente gli aggiornamenti.', downloadHelp: 'Salva un singolo file HTML (Ctrl+S / ⌘S) per giocare offline.', fixedVersion: 'Questo file HTML offline rimane fisso alla versione salvata.' },
+  ru: { appTitle: 'Сёги', autoLang: 'Авто', share: 'Поделиться', shareNative: 'Поделиться…', shareCopied: 'Скопировано!', shareAppText: 'Офлайн-сёги с ИИ 6 уровней, задачами цумэ и P2P.', copyFallbackLabel: 'Выделите и скопируйте:', errorNotice: 'Произошла непредвиденная ошибка. Сбросьте настройки или перезагрузите.', errorReset: 'Сбросить', errorReload: 'Перезагрузить', help: 'Справка', close: 'Закрыть', undo: 'Назад', redo: 'Вперёд', swap: 'Смена', evaluate: 'Оценка', newGameShort: 'Новая', modesMenu: 'Режимы', checkUpdate: 'Проверить и установить', updates: 'Установленные приложения сохраняют версию до нажатия «Проверить и установить».', browserUpdates: 'В браузере обновление страницы автоматически проверяет новую версию.', downloadHelp: 'Сохраните автономный HTML-файл (Ctrl+S / ⌘S) для игры офлайн.', fixedVersion: 'Этот автономный HTML-файл зафиксирован на сохранённой версии.' },
+  tr: { appTitle: 'Şogi', autoLang: 'Oto', share: 'Paylaş', shareNative: 'Paylaş…', shareCopied: 'Kopyalandı!', shareAppText: '6 seviyeli yapay zekâ ve P2P özellikli çevrimdışı Şogi.', copyFallbackLabel: 'Seç ve kopyala:', errorNotice: 'Beklenmeyen bir hata oluştu. Ayarları sıfırlayabilir veya yenileyebilirsiniz.', errorReset: 'Sıfırla', errorReload: 'Yenile', help: 'Yardım', close: 'Kapat', undo: 'Geri Al', redo: 'İleri', swap: 'Değiş', evaluate: 'Değerlendir', newGameShort: 'Yeni', modesMenu: 'Modlar', checkUpdate: 'Güncellemeyi denetle ve yükle', updates: 'Yüklü uygulamalar "Güncellemeyi denetle ve yükle" tıklanana kadar mevcut sürümde kalır.', browserUpdates: 'Tarayıcıda yenilemek yeni sürümleri otomatik denetler.', downloadHelp: 'Çevrimdışı oynamak için tek bir HTML dosyası kaydedin (Ctrl+S / ⌘S).', fixedVersion: 'Bu çevrimdışı HTML dosyası kaydedilen sürümde sabit kalır.' },
+  ar: { appTitle: 'شوغي', autoLang: 'تلقائي', share: 'مشاركة', shareNative: 'مشاركة…', shareCopied: 'تم النسخ!', shareAppText: 'شوغي دون اتصال مع ذكاء اصطناعي من 6 مستويات ولعب P2P.', copyFallbackLabel: 'حدد وانسخ:', errorNotice: 'حدث خطأ غير متوقع. يمكنك إعادة ضبط الإعدادات أو إعادة التحميل.', errorReset: 'إعادة الضبط', errorReload: 'إعادة التحميل', help: 'مساعدة', close: 'إغلاق', undo: 'تراجع', redo: 'تقدم', swap: 'تبديل', evaluate: 'تقييم', newGameShort: 'جديد', modesMenu: 'الأوضاع', checkUpdate: 'التحقق والتثبيت', updates: 'تبقى التطبيقات المثبتة على إصدارها حتى النقر على "التحقق والتثبيت".', browserUpdates: 'في المتصفح، يقوم التحديث تلقائياً بالتحقق من الإصدارات الجديدة.', downloadHelp: 'احفظ ملف HTML مستقلاً للعب دون اتصال.', fixedVersion: 'يبقى ملف HTML هذا ثابتاً على الإصدار المحفوظ حتى عند الاتصال.' },
+  hi: { appTitle: 'शोगी', autoLang: 'स्वतः', share: 'साझा करें', shareNative: 'साझा करें…', shareCopied: 'कॉपी हो गया!', shareAppText: '6-स्तरीय AI और P2P के साथ ऑफ़लाइन शोगी।', copyFallbackLabel: 'चुनें और कॉपी करें:', errorNotice: 'एक अप्रत्याशित त्रुटि हुई। आप सेटिंग रीसेट या रीलोड कर सकते हैं।', errorReset: 'सेटिंग रीसेट करें', errorReload: 'रीलोड करें', help: 'सहायता', close: 'बंद करें', undo: 'पूर्ववत', redo: 'आगे', swap: 'बदलें', evaluate: 'मूल्यांकन', newGameShort: 'नया खेल', modesMenu: 'मोड', checkUpdate: 'अपडेट जांचें और इंस्टॉल करें', updates: 'इंस्टॉल किए गए ऐप "अपडेट जांचें और इंस्टॉल करें" दबाने तक वर्तमान संस्करण पर रहते हैं।', browserUpdates: 'ब्राउज़र में रीलोड करने पर नए संस्करण स्वतः जांचे जाते हैं।', downloadHelp: 'ऑफ़लाइन खेलने के लिए एकल HTML फ़ाइल सहेजें।', fixedVersion: 'यह ऑफ़लाइन HTML फ़ाइल अपने सहेजे गए संस्करण पर स्थिर रहती है।' },
+  bn: { appTitle: 'শোগি', autoLang: 'স্বয়ংক্রিয়', share: 'শেয়ার', shareNative: 'শেয়ার…', shareCopied: 'কপি হয়েছে!', shareAppText: '৬-স্তরের AI ও P2P সহ অফলাইন শোগি।', copyFallbackLabel: 'নির্বাচন করে কপি করুন:', errorNotice: 'একটি অপ্রত্যাশিত ত্রুটি ঘটেছে। সেটিংস রিসেট বা রিলোড করুন।', errorReset: 'রিসেট', errorReload: 'রিলোড', help: 'সাহায্য', close: 'বন্ধ', undo: 'পূর্বাবস্থা', redo: 'এগিয়ে', swap: 'বদল', evaluate: 'মূল্যায়ন', newGameShort: 'নতুন খেলা', modesMenu: 'মোড', checkUpdate: 'আপডেট যাচাই ও ইনস্টল', updates: 'ইনস্টল করা অ্যাপ "আপডেট যাচাই ও ইনস্টল" চাপা পর্যন্ত বর্তমান সংস্করণে থাকে।', browserUpdates: 'ব্রাউজারে রিলোড করলে নতুন সংস্করণ স্বয়ংক্রিয়ভাবে যাচাই হয়।', downloadHelp: 'অফলাইনে খেলতে একটি স্বয়ংসম্পূর্ণ HTML ফাইল সংরক্ষণ করুন।', fixedVersion: 'এই অফলাইন HTML ফাইলটি সংরক্ষিত সংস্করণেই স্থির থাকে।' },
+  id: { appTitle: 'Shogi', autoLang: 'Otomatis', share: 'Bagikan', shareNative: 'Bagikan…', shareCopied: 'Disalin!', shareAppText: 'Shogi luring dengan AI 6 level, studi, dan P2P.', copyFallbackLabel: 'Pilih & salin:', errorNotice: 'Terjadi kesalahan tak terduga. Atur ulang atau muat ulang.', errorReset: 'Atur ulang', errorReload: 'Muat ulang', help: 'Bantuan', close: 'Tutup', undo: 'Urungkan', redo: 'Maju', swap: 'Tukar', evaluate: 'Evaluasi', newGameShort: 'Baru', modesMenu: 'Mode', checkUpdate: 'Periksa & pasang pembaruan', updates: 'Aplikasi terpasang tetap pada versi ini hingga Anda menekan "Periksa & pasang pembaruan".', browserUpdates: 'Di peramban, muat ulang otomatis memeriksa versi baru.', downloadHelp: 'Simpan satu berkas HTML mandiri (Ctrl+S / ⌘S) untuk bermain luring.', fixedVersion: 'Berkas HTML luring ini tetap pada versi yang disimpan.' },
+  vi: { appTitle: 'Cờ Shogi', autoLang: 'Tự động', share: 'Chia sẻ', shareNative: 'Chia sẻ…', shareCopied: 'Đã sao chép!', shareAppText: 'Cờ Shogi ngoại tuyến với AI 6 cấp độ, nghiên cứu & P2P.', copyFallbackLabel: 'Chọn & sao chép:', errorNotice: 'Đã xảy ra lỗi không mong muốn. Bạn có thể đặt lại hoặc tải lại.', errorReset: 'Đặt lại', errorReload: 'Tải lại', help: 'Trợ giúp', close: 'Đóng', undo: 'Đi lại', redo: 'Đi tiếp', swap: 'Đổi bên', evaluate: 'Đánh giá', newGameShort: 'Ván mới', modesMenu: 'Chế độ', checkUpdate: 'Kiểm tra & cài cập nhật', updates: 'Ứng dụng đã cài giữ nguyên phiên bản đến khi bạn chọn "Kiểm tra & cài cập nhật".', browserUpdates: 'Trong trình duyệt, tải lại sẽ tự động kiểm tra bản mới.', downloadHelp: 'Lưu một tệp HTML độc lập (Ctrl+S / ⌘S) để chơi ngoại tuyến.', fixedVersion: 'Tệp HTML ngoại tuyến này cố định ở phiên bản đã lưu.' },
+  th: { appTitle: 'โชงิ', autoLang: 'อัตโนมัติ', share: 'แชร์', shareNative: 'แชร์…', shareCopied: 'คัดลอกแล้ว!', shareAppText: 'โชงิออฟไลน์พร้อม AI 6 ระดับและโหมด P2P', copyFallbackLabel: 'เลือกแล้วคัดลอก:', errorNotice: 'เกิดข้อผิดพลาดที่ไม่คาดคิด คุณสามารถรีเซ็ตหรือโหลดใหม่ได้', errorReset: 'รีเซ็ต', errorReload: 'โหลดใหม่', help: 'ช่วยเหลือ', close: 'ปิด', undo: 'ย้อนกลับ', redo: 'เดินหน้า', swap: 'สลับฝั่ง', evaluate: 'ประเมิน', newGameShort: 'เกมใหม่', modesMenu: 'โหมด', checkUpdate: 'ตรวจสอบและติดตั้งอัปเดต', updates: 'แอปที่ติดตั้งจะคงรุ่นเดิมจนกว่าจะกด "ตรวจสอบและติดตั้งอัปเดต"', browserUpdates: 'ในเบราว์เซอร์ การรีเฟรชจะตรวจสอบรุ่นใหม่อัตโนมัติ', downloadHelp: 'บันทึกไฟล์ HTML เดี่ยว (Ctrl+S / ⌘S) เพื่อเล่นแบบออฟไลน์', fixedVersion: 'ไฟล์ HTML ออฟไลน์นี้จะคงรุ่นที่บันทึกไว้แม้เชื่อมต่ออินเทอร์เน็ต' }
 };
 
 for (const [code, overrides] of Object.entries(EXTRA_LANGS)) {
@@ -5660,6 +5797,7 @@ if (typeof module !== 'undefined' && module.exports) {
     downloadPrefix: 'shogi', levels: [1, 2, 3, 4, 5, 6], defaultLevel: 3
   };
   const STORAGE_KEY = 'taione:' + CFG.id + ':v1';
+  const SCHEMA_VERSION = 1;
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   const LANG_NAMES = {
@@ -5754,11 +5892,26 @@ if (typeof module !== 'undefined' && module.exports) {
     return viewPly === states.length - 1;
   }
 
-  // Toast near trigger button (Top-layer popover="manual")
+  // Toast near trigger button (Top-layer popover="manual", non-shifting, 1.8s fade-out)
   let toastTimer = null;
+  let toastHideTimer = null;
+  function hideToast() {
+    clearTimeout(toastTimer);
+    clearTimeout(toastHideTimer);
+    const el = $('appToast');
+    if (!el) return;
+    el.classList.remove('is-visible');
+    toastHideTimer = setTimeout(() => {
+      try { if (el.matches(':popover-open')) el.hidePopover(); } catch {}
+      el.style.display = '';
+    }, 180);
+  }
+
   function showToast(text, anchorEl = null) {
     const el = $('appToast');
     if (!el) return;
+    clearTimeout(toastTimer);
+    clearTimeout(toastHideTimer);
     el.textContent = text;
     try {
       if (el.matches(':popover-open')) el.hidePopover();
@@ -5778,10 +5931,8 @@ if (typeof module !== 'undefined' && module.exports) {
     }
     el.style.left = Math.round(x) + 'px';
     el.style.top = Math.round(y) + 'px';
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      try { if (el.matches(':popover-open')) el.hidePopover(); } catch {}
-    }, 2200);
+    el.classList.add('is-visible');
+    toastTimer = setTimeout(hideToast, 1800);
   }
 
   async function copyText(text, anchorEl = null) {
@@ -5792,11 +5943,31 @@ if (typeof module !== 'undefined' && module.exports) {
         return true;
       }
     } catch {}
-    // Fallback row
+    // Legacy synchronous fallback for HTTP LAN previews / restricted WebViews
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      const host = document.querySelector('dialog[open]') || document.body;
+      host.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (ok) {
+        showToast(t('shareCopied'), anchorEl);
+        return true;
+      }
+    } catch {}
+    // Last-resort manual copy row (close blocking share modal so input is reachable)
+    const openDlg = document.querySelector('dialog[open]');
+    if (openDlg && openDlg.id === 'shareDialog') openDlg.close();
     const row = $('copyFallbackRow');
     const inp = $('copyFallbackInput');
     if (row && inp) {
-      $('copyFallbackLabel').textContent = t('shareCopied');
+      $('copyFallbackLabel').textContent = t('copyFallbackLabel');
       inp.value = text;
       row.hidden = false;
       inp.focus();
@@ -5804,6 +5975,47 @@ if (typeof module !== 'undefined' && module.exports) {
     }
     return false;
   }
+
+  function buildCleanPublicUrl() {
+    if (typeof location === 'undefined' || location.protocol === 'file:') return CFG.publicUrl;
+    return location.origin + location.pathname;
+  }
+
+  async function shareCleanApp(anchorEl = null) {
+    const cleanUrl = buildCleanPublicUrl();
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: t('appTitle'),
+          text: t('shareAppText'),
+          url: cleanUrl
+        });
+        return true;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return false;
+      }
+    }
+    return copyText(cleanUrl, anchorEl);
+  }
+
+  // Global error escape hatch (never white-screen, never interferes with normal play)
+  let errorShown = false;
+  function showErrorBanner() {
+    if (errorShown) return;
+    errorShown = true;
+    const banner = $('errorBanner');
+    if (banner) banner.hidden = false;
+  }
+
+  window.addEventListener('error', event => {
+    const msg = String((event && event.message) || '');
+    if (/ResizeObserver loop/i.test(msg)) return;
+    showErrorBanner();
+  });
+
+  window.addEventListener('unhandledrejection', () => {
+    showErrorBanner();
+  });
 
   function renderQrInto(container, url) {
     if (!container) return;
@@ -5816,10 +6028,11 @@ if (typeof module !== 'undefined' && module.exports) {
     }
   }
 
-  // Persistence
+  // Persistence (schema-versioned, safe degradation on corrupted JSON or blocked storage)
   function saveLocal() {
     try {
       const payload = {
+        schemaVersion: SCHEMA_VERSION,
         langPref, level, pieceStyle, localOrient,
         mode: (mode === 'online' || mode === 'spectate' || mode === 'setup') ? 'ai' : mode,
         humanSide, initialSfen,
@@ -5835,13 +6048,20 @@ if (typeof module !== 'undefined' && module.exports) {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const d = JSON.parse(raw);
-      if (d.langPref) langPref = d.langPref;
-      if (d.level >= 1 && d.level <= 6) level = Number(d.level);
+      if (!d || typeof d !== 'object' || Array.isArray(d)) return;
+      // Legacy v001 payloads lacked schemaVersion; accept and upgrade on next save.
+      const ver = d.schemaVersion === undefined ? 1 : Number(d.schemaVersion);
+      if (!Number.isInteger(ver) || ver < 1 || ver > SCHEMA_VERSION) return;
+      if (d.langPref === 'auto' || (typeof d.langPref === 'string' && Object.hasOwn(messages, d.langPref))) {
+        langPref = d.langPref;
+      }
+      const parsedLevel = Number(d.level);
+      if (Number.isInteger(parsedLevel) && parsedLevel >= 1 && parsedLevel <= 6) level = parsedLevel;
       if (d.pieceStyle === 'kanji' || d.pieceStyle === 'intl') pieceStyle = d.pieceStyle;
-      if (d.localOrient) localOrient = d.localOrient;
+      if (d.localOrient === 'same' || d.localOrient === 'face' || d.localOrient === 'flip') localOrient = d.localOrient;
       if (d.humanSide === 'b' || d.humanSide === 'w') humanSide = d.humanSide;
       if (d.mode === 'ai' || d.mode === 'local') mode = d.mode;
-      if (d.initialSfen && Array.isArray(d.movesUsi)) {
+      if (typeof d.initialSfen === 'string' && Array.isArray(d.movesUsi) && d.movesUsi.every(u => typeof u === 'string')) {
         const parsed = loadFromSfenAndUsi(d.initialSfen, d.movesUsi);
         if (parsed) {
           viewPly = Math.max(0, Math.min(states.length - 1, Number(d.viewPly) || states.length - 1));
@@ -5961,6 +6181,11 @@ if (typeof module !== 'undefined' && module.exports) {
       if (key) el.setAttribute('placeholder', t(key));
     });
     if ($('version') && typeof RELEASE !== 'undefined') $('version').textContent = RELEASE;
+    if ($('quickShareBtn')) { $('quickShareBtn').setAttribute('aria-label', t('share')); $('quickShareBtn').title = t('share'); }
+    if ($('help')) { $('help').setAttribute('aria-label', t('help')); $('help').title = t('help'); }
+    if ($('copyFallbackClose')) $('copyFallbackClose').setAttribute('aria-label', t('close'));
+    if ($('errorDismissBtn')) $('errorDismissBtn').setAttribute('aria-label', t('close'));
+    document.querySelectorAll('[data-close-dialog]').forEach(btn => btn.setAttribute('aria-label', t('close')));
     populateSelectors();
     renderAll();
   }
@@ -6038,7 +6263,7 @@ if (typeof module !== 'undefined' && module.exports) {
         'text-anchor': 'middle',
         'font-size': '13',
         'font-weight': '600',
-        fill: '#4d3a1f'
+        fill: '#3c2c15'
       });
       tx.textContent = String(fileNum);
       svg.appendChild(tx);
@@ -6051,7 +6276,7 @@ if (typeof module !== 'undefined' && module.exports) {
         'text-anchor': 'middle',
         'font-size': '13',
         'font-weight': '600',
-        fill: '#4d3a1f'
+        fill: '#3c2c15'
       });
       tx.textContent = pieceStyle === 'intl' ? String.fromCharCode(97 + rankIdx) : E.RANK_KANJI[rankIdx];
       svg.appendChild(tx);
@@ -6381,8 +6606,13 @@ if (typeof module !== 'undefined' && module.exports) {
       statusEl.textContent = t('aiThinking');
     } else {
       const turnStr = st.turn === 'b' ? t('turnSente') : t('turnGote');
-      const chk = E.isInCheck(st.board, st.turn) ? ' · ' + t('inCheck') : '';
+      const inChk = E.isInCheck(st.board, st.turn);
+      const chk = inChk ? ' · ' + t('inCheck') : '';
       statusEl.textContent = turnStr + chk;
+    }
+    const statusBar = statusEl.closest('.status-bar');
+    if (statusBar) {
+      statusBar.classList.toggle('is-check', mode !== 'setup' && !st.winner && E.isInCheck(st.board, st.turn));
     }
 
     // Nyugyoku Impasse button
@@ -6682,8 +6912,13 @@ if (typeof module !== 'undefined' && module.exports) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'study-card';
-      btn.innerHTML = `<span class="study-card-title">${title}</span>` +
-        `<span class="study-card-meta">${players} · ${g.moves.length} moves</span>`;
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'study-card-title';
+      titleSpan.textContent = title;
+      const metaSpan = document.createElement('span');
+      metaSpan.className = 'study-card-meta';
+      metaSpan.textContent = `${players} · ${g.moves.length} moves`;
+      btn.append(titleSpan, metaSpan);
       btn.onclick = () => {
         $('studyDialog').close();
         enterStudyGame(g);
@@ -6983,8 +7218,52 @@ if (typeof module !== 'undefined' && module.exports) {
     $('quickShareBtn').addEventListener('click', openShareDialog);
     $('help').addEventListener('click', () => $('helpDialog').showModal());
     $('copyFallbackClose').addEventListener('click', () => { $('copyFallbackRow').hidden = true; });
+    $('errorDismissBtn').addEventListener('click', () => { $('errorBanner').hidden = true; errorShown = false; });
+    $('errorResetBtn').addEventListener('click', () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      langPref = 'auto';
+      level = CFG.defaultLevel || 3;
+      pieceStyle = 'kanji';
+      localOrient = 'same';
+      $('errorBanner').hidden = true;
+      errorShown = false;
+      startFreshGame('ai', 'b');
+      applyTexts();
+    });
+    $('errorReloadBtn').addEventListener('click', () => {
+      try { window.history.go(0); } catch { startFreshGame('ai', 'b'); }
+    });
+
+    // Global keyboard shortcuts: Esc (close non-modal popups / clear selection), ? (toggle help)
+    document.addEventListener('keydown', e => {
+      if (e.defaultPrevented) return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(e.target && e.target.isContentEditable);
+      if (e.key === 'Escape') {
+        if (document.querySelector('dialog[open]')) return;
+        let handled = false;
+        if (!$('copyFallbackRow').hidden) { $('copyFallbackRow').hidden = true; handled = true; }
+        const toast = $('appToast');
+        if (toast && toast.classList.contains('is-visible')) { hideToast(); handled = true; }
+        if (selectedSq >= 0 || selectedHandPt > 0) {
+          selectedSq = -1;
+          selectedHandPt = 0;
+          renderBoard();
+          renderKomadai();
+          handled = true;
+        }
+        if (handled) e.preventDefault();
+        return;
+      }
+      if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && e.key === '?') {
+        e.preventDefault();
+        const hd = $('helpDialog');
+        if (hd) { if (hd.open) hd.close(); else hd.showModal(); }
+      }
+    });
 
     // Promotion modal
+    $('promoDialog').addEventListener('close', () => { pendingPromo = null; });
     $('promoYesBtn').addEventListener('click', () => {
       $('promoDialog').close();
       if (pendingPromo && pendingPromo.pro) {
@@ -7226,7 +7505,8 @@ if (typeof module !== 'undefined' && module.exports) {
       showToast(t('ioImportOk', { n: res.moves.length }), e.currentTarget);
     });
 
-    // Share dialog
+    // Share dialog (R053 native share with clean-URL fallback + 1.8s toast)
+    $('shareNativeBtn').addEventListener('click', e => shareCleanApp(e.currentTarget));
     $('shareCopyLinkBtn').addEventListener('click', e => copyText($('shareUrlLabel').textContent, e.currentTarget));
     $('shareCopySfenBtn').addEventListener('click', e => {
       const st = mode === 'setup' ? { board: setupBoard, hands: setupHands, turn: setupTurn, moveNumber: 1 } : currentState();
@@ -7314,6 +7594,9 @@ if (typeof module !== 'undefined' && module.exports) {
       triggerAiMove();
     }
   }
+
+  // Expose update safety check for installed PWA manual reload
+  window.shogiCanApplyUpdate = () => mode !== 'setup' && (moves.length === 0 || Boolean(currentState().winner));
 
   // Boot
   function init() {

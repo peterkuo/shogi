@@ -6,8 +6,12 @@
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f4f1e8">
   <meta name="description" content="Shogi — offline Japanese Chess against a 6-level AI with move evaluation, classic study, Tsume-Shogi setup, online P2P, and SFEN/KIF/CSA support.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Shogi — 將棋">
+  <meta property="og:description" content="Offline Japanese Chess (9×9 Hon-Shogi) against a 6-level calibrated AI with move evaluation, classic study, Tsume-Shogi setup, online P2P, and SFEN/KIF/CSA support.">
   <title>Shogi</title>
   <!-- web:head -->
+  <meta property="og:image" content="https://peterkuo.github.io/shogi/icons/app-512.png">
   <link rel="canonical" href="https://peterkuo.github.io/shogi/">
   <link rel="alternate" hreflang="x-default" href="https://peterkuo.github.io/shogi/">
   <link rel="alternate" hreflang="en" href="https://peterkuo.github.io/shogi/?lang=en">
@@ -68,6 +72,15 @@
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
+
+    <div id="errorBanner" class="error-banner" hidden role="alert">
+      <span id="errorBannerText" data-text="errorNotice">An unexpected error occurred. You can reset settings or reload.</span>
+      <div class="pvp-banner-actions">
+        <button id="errorResetBtn" type="button" class="small-btn" data-text="errorReset">Reset settings</button>
+        <button id="errorReloadBtn" type="button" class="small-btn primary-btn" data-text="errorReload">Reload</button>
+        <button id="errorDismissBtn" type="button" class="icon-close" aria-label="Close">×</button>
+      </div>
+    </div>
 
     <div class="status-bar" role="status" aria-live="polite">
       <span id="statusText"></span>
@@ -339,7 +352,8 @@
     <div id="shareQrBox" class="qr-box"></div>
     <p id="shareUrlLabel" class="share-url" dir="ltr"></p>
     <div class="btn-row">
-      <button id="shareCopyLinkBtn" type="button" class="primary-btn" data-text="shareCopyLink">Copy Link</button>
+      <button id="shareNativeBtn" type="button" class="primary-btn" data-text="shareNative">Share…</button>
+      <button id="shareCopyLinkBtn" type="button" data-text="shareCopyLink">Copy Link</button>
       <button id="shareCopySfenBtn" type="button" data-text="shareCopySfen">Copy SFEN</button>
       <button id="shareCopyKifBtn" type="button" data-text="shareCopyKif">Copy KIF</button>
     </div>

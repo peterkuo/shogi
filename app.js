@@ -14,6 +14,7 @@
     downloadPrefix: 'shogi', levels: [1, 2, 3, 4, 5, 6], defaultLevel: 3
   };
   const STORAGE_KEY = 'taione:' + CFG.id + ':v1';
+  const SCHEMA_VERSION = 1;
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   const LANG_NAMES = {
@@ -108,11 +109,26 @@
     return viewPly === states.length - 1;
   }
 
-  // Toast near trigger button (Top-layer popover="manual")
+  // Toast near trigger button (Top-layer popover="manual", non-shifting, 1.8s fade-out)
   let toastTimer = null;
+  let toastHideTimer = null;
+  function hideToast() {
+    clearTimeout(toastTimer);
+    clearTimeout(toastHideTimer);
+    const el = $('appToast');
+    if (!el) return;
+    el.classList.remove('is-visible');
+    toastHideTimer = setTimeout(() => {
+      try { if (el.matches(':popover-open')) el.hidePopover(); } catch {}
+      el.style.display = '';
+    }, 180);
+  }
+
   function showToast(text, anchorEl = null) {
     const el = $('appToast');
     if (!el) return;
+    clearTimeout(toastTimer);
+    clearTimeout(toastHideTimer);
     el.textContent = text;
     try {
       if (el.matches(':popover-open')) el.hidePopover();
@@ -132,10 +148,8 @@
     }
     el.style.left = Math.round(x) + 'px';
     el.style.top = Math.round(y) + 'px';
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      try { if (el.matches(':popover-open')) el.hidePopover(); } catch {}
-    }, 2200);
+    el.classList.add('is-visible');
+    toastTimer = setTimeout(hideToast, 1800);
   }
 
   async function copyText(text, anchorEl = null) {
@@ -146,11 +160,31 @@
         return true;
       }
     } catch {}
-    // Fallback row
+    // Legacy synchronous fallback for HTTP LAN previews / restricted WebViews
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      const host = document.querySelector('dialog[open]') || document.body;
+      host.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (ok) {
+        showToast(t('shareCopied'), anchorEl);
+        return true;
+      }
+    } catch {}
+    // Last-resort manual copy row (close blocking share modal so input is reachable)
+    const openDlg = document.querySelector('dialog[open]');
+    if (openDlg && openDlg.id === 'shareDialog') openDlg.close();
     const row = $('copyFallbackRow');
     const inp = $('copyFallbackInput');
     if (row && inp) {
-      $('copyFallbackLabel').textContent = t('shareCopied');
+      $('copyFallbackLabel').textContent = t('copyFallbackLabel');
       inp.value = text;
       row.hidden = false;
       inp.focus();
@@ -158,6 +192,47 @@
     }
     return false;
   }
+
+  function buildCleanPublicUrl() {
+    if (typeof location === 'undefined' || location.protocol === 'file:') return CFG.publicUrl;
+    return location.origin + location.pathname;
+  }
+
+  async function shareCleanApp(anchorEl = null) {
+    const cleanUrl = buildCleanPublicUrl();
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: t('appTitle'),
+          text: t('shareAppText'),
+          url: cleanUrl
+        });
+        return true;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return false;
+      }
+    }
+    return copyText(cleanUrl, anchorEl);
+  }
+
+  // Global error escape hatch (never white-screen, never interferes with normal play)
+  let errorShown = false;
+  function showErrorBanner() {
+    if (errorShown) return;
+    errorShown = true;
+    const banner = $('errorBanner');
+    if (banner) banner.hidden = false;
+  }
+
+  window.addEventListener('error', event => {
+    const msg = String((event && event.message) || '');
+    if (/ResizeObserver loop/i.test(msg)) return;
+    showErrorBanner();
+  });
+
+  window.addEventListener('unhandledrejection', () => {
+    showErrorBanner();
+  });
 
   function renderQrInto(container, url) {
     if (!container) return;
@@ -170,10 +245,11 @@
     }
   }
 
-  // Persistence
+  // Persistence (schema-versioned, safe degradation on corrupted JSON or blocked storage)
   function saveLocal() {
     try {
       const payload = {
+        schemaVersion: SCHEMA_VERSION,
         langPref, level, pieceStyle, localOrient,
         mode: (mode === 'online' || mode === 'spectate' || mode === 'setup') ? 'ai' : mode,
         humanSide, initialSfen,
@@ -189,13 +265,20 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const d = JSON.parse(raw);
-      if (d.langPref) langPref = d.langPref;
-      if (d.level >= 1 && d.level <= 6) level = Number(d.level);
+      if (!d || typeof d !== 'object' || Array.isArray(d)) return;
+      // Legacy v001 payloads lacked schemaVersion; accept and upgrade on next save.
+      const ver = d.schemaVersion === undefined ? 1 : Number(d.schemaVersion);
+      if (!Number.isInteger(ver) || ver < 1 || ver > SCHEMA_VERSION) return;
+      if (d.langPref === 'auto' || (typeof d.langPref === 'string' && Object.hasOwn(messages, d.langPref))) {
+        langPref = d.langPref;
+      }
+      const parsedLevel = Number(d.level);
+      if (Number.isInteger(parsedLevel) && parsedLevel >= 1 && parsedLevel <= 6) level = parsedLevel;
       if (d.pieceStyle === 'kanji' || d.pieceStyle === 'intl') pieceStyle = d.pieceStyle;
-      if (d.localOrient) localOrient = d.localOrient;
+      if (d.localOrient === 'same' || d.localOrient === 'face' || d.localOrient === 'flip') localOrient = d.localOrient;
       if (d.humanSide === 'b' || d.humanSide === 'w') humanSide = d.humanSide;
       if (d.mode === 'ai' || d.mode === 'local') mode = d.mode;
-      if (d.initialSfen && Array.isArray(d.movesUsi)) {
+      if (typeof d.initialSfen === 'string' && Array.isArray(d.movesUsi) && d.movesUsi.every(u => typeof u === 'string')) {
         const parsed = loadFromSfenAndUsi(d.initialSfen, d.movesUsi);
         if (parsed) {
           viewPly = Math.max(0, Math.min(states.length - 1, Number(d.viewPly) || states.length - 1));
@@ -315,6 +398,11 @@
       if (key) el.setAttribute('placeholder', t(key));
     });
     if ($('version') && typeof RELEASE !== 'undefined') $('version').textContent = RELEASE;
+    if ($('quickShareBtn')) { $('quickShareBtn').setAttribute('aria-label', t('share')); $('quickShareBtn').title = t('share'); }
+    if ($('help')) { $('help').setAttribute('aria-label', t('help')); $('help').title = t('help'); }
+    if ($('copyFallbackClose')) $('copyFallbackClose').setAttribute('aria-label', t('close'));
+    if ($('errorDismissBtn')) $('errorDismissBtn').setAttribute('aria-label', t('close'));
+    document.querySelectorAll('[data-close-dialog]').forEach(btn => btn.setAttribute('aria-label', t('close')));
     populateSelectors();
     renderAll();
   }
@@ -392,7 +480,7 @@
         'text-anchor': 'middle',
         'font-size': '13',
         'font-weight': '600',
-        fill: '#4d3a1f'
+        fill: '#3c2c15'
       });
       tx.textContent = String(fileNum);
       svg.appendChild(tx);
@@ -405,7 +493,7 @@
         'text-anchor': 'middle',
         'font-size': '13',
         'font-weight': '600',
-        fill: '#4d3a1f'
+        fill: '#3c2c15'
       });
       tx.textContent = pieceStyle === 'intl' ? String.fromCharCode(97 + rankIdx) : E.RANK_KANJI[rankIdx];
       svg.appendChild(tx);
@@ -735,8 +823,13 @@
       statusEl.textContent = t('aiThinking');
     } else {
       const turnStr = st.turn === 'b' ? t('turnSente') : t('turnGote');
-      const chk = E.isInCheck(st.board, st.turn) ? ' · ' + t('inCheck') : '';
+      const inChk = E.isInCheck(st.board, st.turn);
+      const chk = inChk ? ' · ' + t('inCheck') : '';
       statusEl.textContent = turnStr + chk;
+    }
+    const statusBar = statusEl.closest('.status-bar');
+    if (statusBar) {
+      statusBar.classList.toggle('is-check', mode !== 'setup' && !st.winner && E.isInCheck(st.board, st.turn));
     }
 
     // Nyugyoku Impasse button
@@ -1036,8 +1129,13 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'study-card';
-      btn.innerHTML = `<span class="study-card-title">${title}</span>` +
-        `<span class="study-card-meta">${players} · ${g.moves.length} moves</span>`;
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'study-card-title';
+      titleSpan.textContent = title;
+      const metaSpan = document.createElement('span');
+      metaSpan.className = 'study-card-meta';
+      metaSpan.textContent = `${players} · ${g.moves.length} moves`;
+      btn.append(titleSpan, metaSpan);
       btn.onclick = () => {
         $('studyDialog').close();
         enterStudyGame(g);
@@ -1337,8 +1435,52 @@
     $('quickShareBtn').addEventListener('click', openShareDialog);
     $('help').addEventListener('click', () => $('helpDialog').showModal());
     $('copyFallbackClose').addEventListener('click', () => { $('copyFallbackRow').hidden = true; });
+    $('errorDismissBtn').addEventListener('click', () => { $('errorBanner').hidden = true; errorShown = false; });
+    $('errorResetBtn').addEventListener('click', () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      langPref = 'auto';
+      level = CFG.defaultLevel || 3;
+      pieceStyle = 'kanji';
+      localOrient = 'same';
+      $('errorBanner').hidden = true;
+      errorShown = false;
+      startFreshGame('ai', 'b');
+      applyTexts();
+    });
+    $('errorReloadBtn').addEventListener('click', () => {
+      try { window.history.go(0); } catch { startFreshGame('ai', 'b'); }
+    });
+
+    // Global keyboard shortcuts: Esc (close non-modal popups / clear selection), ? (toggle help)
+    document.addEventListener('keydown', e => {
+      if (e.defaultPrevented) return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(e.target && e.target.isContentEditable);
+      if (e.key === 'Escape') {
+        if (document.querySelector('dialog[open]')) return;
+        let handled = false;
+        if (!$('copyFallbackRow').hidden) { $('copyFallbackRow').hidden = true; handled = true; }
+        const toast = $('appToast');
+        if (toast && toast.classList.contains('is-visible')) { hideToast(); handled = true; }
+        if (selectedSq >= 0 || selectedHandPt > 0) {
+          selectedSq = -1;
+          selectedHandPt = 0;
+          renderBoard();
+          renderKomadai();
+          handled = true;
+        }
+        if (handled) e.preventDefault();
+        return;
+      }
+      if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && e.key === '?') {
+        e.preventDefault();
+        const hd = $('helpDialog');
+        if (hd) { if (hd.open) hd.close(); else hd.showModal(); }
+      }
+    });
 
     // Promotion modal
+    $('promoDialog').addEventListener('close', () => { pendingPromo = null; });
     $('promoYesBtn').addEventListener('click', () => {
       $('promoDialog').close();
       if (pendingPromo && pendingPromo.pro) {
@@ -1580,7 +1722,8 @@
       showToast(t('ioImportOk', { n: res.moves.length }), e.currentTarget);
     });
 
-    // Share dialog
+    // Share dialog (R053 native share with clean-URL fallback + 1.8s toast)
+    $('shareNativeBtn').addEventListener('click', e => shareCleanApp(e.currentTarget));
     $('shareCopyLinkBtn').addEventListener('click', e => copyText($('shareUrlLabel').textContent, e.currentTarget));
     $('shareCopySfenBtn').addEventListener('click', e => {
       const st = mode === 'setup' ? { board: setupBoard, hands: setupHands, turn: setupTurn, moveNumber: 1 } : currentState();
@@ -1668,6 +1811,9 @@
       triggerAiMove();
     }
   }
+
+  // Expose update safety check for installed PWA manual reload
+  window.shogiCanApplyUpdate = () => mode !== 'setup' && (moves.length === 0 || Boolean(currentState().winner));
 
   // Boot
   function init() {

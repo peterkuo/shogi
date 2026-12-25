@@ -9,14 +9,14 @@ const scripts = {
 const normalize = text => text.normalize('NFKC').trim().toLowerCase();
 
 // Reviewed loanwords may be spelled exactly like the English display name.
-const localNames = new Set(['de:Timer','it:Timer']);
+const localNames = new Set(['de:Timer','it:Timer','es:Shogi','pt:Shogi','fr:Shogi','de:Shogi','it:Shogi','id:Shogi']);
 function isProjectId(text, code, project) {
   if (normalize(text) !== normalize(project)) return false;
   return !((code === 'en' || localNames.has(code+':'+text.trim())) && /^[a-z]+$/.test(project) &&
     text.trim() === project[0].toUpperCase() + project.slice(1));
 }
 
-export function validateDirectoryNames(labels, project = 'xiangqi') {
+export function validateDirectoryNames(labels, project = 'shogi') {
   const problems = [];
   if (!labels || typeof labels !== 'object' || Array.isArray(labels))
     throw Error('Expected a locale map in tools/directory-names.json');
