@@ -2,15 +2,34 @@
 
 > 家族共通規則與踩坑請見 [KNOWLEDGE-TWO-PLAYER.md](../../webapp-kit/docs/KNOWLEDGE-TWO-PLAYER.md) 與 [TWO-PLAYER-GAME-SPEC.md](../../webapp-kit/docs/TWO-PLAYER-GAME-SPEC.md)。
 
-## 目前狀態（v003 · 依 REVIEW.md 完成 Top 3 與關鍵 Bug 修繕）
+## 目前狀態（v004 · 依共通規範提案 R106 全面體檢與修繕，已提交並推送至 GitHub）
 - **授權**：MIT（輕量純 JS 版，同時作為 `../shogi-master` 單向 UI 與 L1–L5 輕量引擎上游）。
-- **版本**：`v003`（`v001` 封存於 `history/v001.html`）。
+- **版本**：`v004`（`v001` 封存於 `history/v001.html`）。
 - **GitHub 儲存庫**：`https://github.com/peterkuo/shogi`（分支 `main`）。
 - **正式網址**：`https://peterkuo.github.io/shogi/`（線上 Pages 請於推送後以瀏覽器或 CI `pages-smoke` 複查）。
 - **公開目錄 `webApps`**：已透過 `directory-queue.mjs enqueue shogi` 排隊，待總控統一同步。
-- **待同步上游**：因本輪更新了 UI（`index.html`、`style.css`、`app.js`、`locales.js`、`version.js`），後續請於 `../shogi-master` 執行 `node tools/sync-ui.mjs; node tools/offline.mjs`。
+- **待同步上游**：因本輪更新了 UI、名局庫與語系（`version.js`、`config.js`、`ai.js`、`classics.js`、`index.html`、`style.css`、`app.js`、`locales.js`、`README.md`），後續請於 `../shogi-master` 執行 `node tools/sync-ui.mjs; node tools/offline.mjs`。
 
-## 本輪（v003）完成項目（依 `docs/REVIEW.md` 修繕）
+## 本輪（v004）完成項目（依共通規範提案 `R106` 體檢與修繕）
+1. **猜招防洩題＋兩段式提示（已修繕）**：
+   - 進入「猜著練習（`studyGuessMode`）」自動暫停並隱藏 AI 評估箭頭與勝率資訊、鎖定 `#evalBtn`，並於退出猜招／從此手開打／切換名局（換局）自動恢復原評估狀態。
+   - 猜招區新增「💡 提示（`#studyHintBtn`）」：第 1 下標示起點棋子虛線圈（盤面 SVG 虛線圈；持駒打入則於持駒台 `.hand-btn.hint-origin` 標示虛線框），第 2 下顯示正解虛線箭頭（打入則標示落點虛線圈）。
+   - 新增 `#studyGuessStats` 顯示純命中率與提示次數，使用提示另計次且絕不灌水純命中率。
+2. **內建歷史經典名局完整性核對（已修繕）**：
+   - 原本 4 局開局定跡與 5 局詰將棋（全數 `checkmate`）及 2 局戰術型維持原樣；原本 `habu-52-silver` 標註 1989 卻為 5 手合成殘片且末步 `G*1b` 可被吃。
+   - 已替換為完整歷史原局 `habu-kato-1989`（1989/1/9 第 38 屆 NHK 盃八強賽 羽生善治五段 vs 加藤一二三九段，含第 61 手傳奇 `▲5二銀打` 至第 67 手 `▲3二金打` 投了，全程 67 手經 `engine.js` 100% 合法驗證）。
+3. **棋譜紀錄編號符合將棋慣例與全 18 語系一致性（已修繕）**：
+   - 棋譜紀錄（`1.▲7六歩`, `2.△3四歩`…）與 KIF 匯出皆依將棋「手（1手目、2手目…）」計數，副標題與狀態列一致。
+   - 修正 `renderStudyDialogList()` 原本寫死英文 `moves` 的問題，改以全 18 語系 `studyMoveCount` 呈現，並將繁／簡中 `studyPlayFromHere` 對齊為「從此手開打／从此手开打」；核對全 18 語系無跨棋種殘留。
+4. **引擎棋力宣稱誠實專業（18 語系＋README）（已修繕）**：
+   - 確認無未換算 ELO 宣稱，調整部分過度誇張之段位／稱號用語，改寫 `helpLevels` 與 `README.md` 為誠實純 JS 引擎規格（深度 2–4、節點預算 1.6k–45k／評估 240k、L3–L6 零漏殺、L4–L6 確定性）與實際變因表述，並補齊全部 18 語系翻譯。
+5. **首次預設難度改為新手友善 Lv.2（已修繕）**：
+   - 調整 `config.js`、`app.js`、`ai.js` 預設難度為 `2`，保留 `localStorage` 記住使用者上次選擇。
+6. **自動化測試與重建離線檔**：
+   - 於 `tests/shogi.test.mjs` 新增 R106 回歸測試與 `habu-kato-1989` 67 手驗證，重建 `offline.html`（v004）。
+   - 驗收結果：`node --test tools/verify.mjs tests/shogi.test.mjs` **23/23 PASS**、`stability-lint shogi` **0 error / 0 warn**、`stability-smoke shogi` **5/5 gates PASS**、無頭 Edge 實機 E2E（9 項 R106 情境含桌機＋手機 `de`/`ar` RTL 零溢位）**PASS**。
+
+## 上輪（v003）完成項目（依 `docs/REVIEW.md` 修繕）
 - **接通 P2P 和棋／認輸列與修正「新一局」跨模式誤切**：
   - 於狀態列新增 `#pvpActionsBtn`（僅 `online` 模式且未終局顯示），點按展開 `#pvpDrawResignBar`，並完整接線 `#pvpBarDrawBtn`（送 `req_draw`）、`#pvpBarResignBtn`（送 `resign` 並同步觀戰）、`#pvpBarCancelBtn` 與 `Esc` 關閉。
   - `#newGameDialog` 於 `local` 模式維持本地雙人開新局（依選邊設定視角），於 `online`/`spectate` 模式顯示離開連線房間提醒 `#newGameOnlineNote`，不再無預警切回單人模式。

@@ -71,14 +71,37 @@ const ShogiClassics = (() => {
       moves: ['7g7f', '3c3d', '7f7e', '8c8d', '8i7g', '8d8e', '7g6e', '8e8f', '8g8f', '8b8f', '6e5c+', '6a5b', '8h2b+', '3a2b', '5c6c']
     },
     {
-      id: 'habu-52-silver',
+      id: 'habu-kato-1989',
       cat: 'master',
       year: '1989',
-      title: { 'zh-TW': '名手賞析：▲5二銀（羽生流妙手型）', 'zh-CN': '名手赏析：▲5二银（羽生流妙手型）', ja: '妙手鑑賞：▲5二銀型', en: 'Master Motif: The 5-2 Silver Drop' },
-      players: { 'zh-TW': '羽生善治 名局構想', 'zh-CN': '羽生善治 名局构想', ja: '羽生善治流の決め手', en: 'Inspired by Yoshiharu Habu' },
-      desc: { 'zh-TW': '在對方玉側打入看似送吃的銀將（▲5二銀），鎖死退路並形成必殺圍網。', 'zh-CN': '在对方玉侧打入看似送吃的银将（▲5二银），锁死退路并形成必杀围网。', ja: '玉の横に銀を打ち込む鋭い寄せの手筋。', en: 'A devastating Silver drop beside the enemy King that seals escape squares and sets up mate.' },
-      sfen: '3g1k1nl/3r2g2/4ppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b S2G 1',
-      moves: ['S*5b', '4a3a', 'G*4b', '3a2b', 'G*1b']
+      title: {
+        'zh-TW': '1989 NHK盃名局：▲5二銀（羽生善治 vs 加藤一二三）',
+        'zh-CN': '1989 NHK杯名局：▲5二银（羽生善治 vs 加藤一二三）',
+        ja: '1989年 NHK杯 伝説の▲5二銀（羽生善治 vs 加藤一二三）',
+        en: '1989 NHK Cup: Habu vs Kato (The 5-2 Silver)'
+      },
+      players: {
+        'zh-TW': '先手 羽生善治 五段 vs 後手 加藤一二三 九段（67手完）',
+        'zh-CN': '先手 羽生善治 五段 vs 后手 加藤一二三 九段（67手完）',
+        ja: '先手 羽生善治五段 vs 後手 加藤一二三九段（67手で投了）',
+        en: 'Sente Y. Habu vs Gote H. Kato (67 moves, Resignation)'
+      },
+      desc: {
+        'zh-TW': '第38屆NHK盃八強賽（1989/1/9）。第61手羽生善治打入驚世妙手「▲5二銀」，第67手▲3二金後加藤九段見必殺而投了（完整原局 67 手）。',
+        'zh-CN': '第38届NHK杯八强赛（1989/1/9）。第61手羽生善治打出惊世妙手“▲5二银”，第67手▲3二金后加藤九段见必杀而投了（完整原局 67 手）。',
+        ja: '第38回NHK杯4回戦（1989年1月9日）。61手目に放たれた伝説の妙手▲5二銀打から、67手目▲3二金打で後手投了となった全棋譜。',
+        en: '38th NHK Cup Quarterfinal (1989-01-09). Full 67-move game featuring Habu\'s legendary 61.S*5b sacrifice; Kato resigned after 67.G*3b facing forced mate.'
+      },
+      sfen: INITIAL_SFEN,
+      moves: [
+        '7g7f', '8c8d', '2g2f', '8d8e', '2f2e', '4a3b', '8h7g', '3c3d', '7i8h', '2b7g+',
+        '8h7g', '3a2b', '6i7h', '2b3c', '3i3h', '7a6b', '3h2g', '7c7d', '2g2f', '1c1d',
+        '1g1f', '6b7c', '1f1e', '1d1e', '2f1e', '1a1e', '1i1e', 'P*1f', 'P*1h', '3c4d',
+        '2e2d', 'B*1i', '2h2g', '2c2d', '2g2d', 'S*2c', '2d2f', '4d3e', '2f5f', '5a4b',
+        '4i3i', 'P*2h', '5i4h', '3e2d', '5f1f', '2a3c', '2i1g', '7c6d', 'L*2g', '2d1e',
+        '1f1e', 'L*1d', 'P*2d', '1d1e', '2d2c+', '1e1g+', '1h1g', 'R*1h', '2c3b', '4b3b',
+        'S*5b', '3b4b', '5b6a', '2h2i+', 'P*2h', '2i3i', 'G*3b'
+      ]
     },
 
     // --- Tsume-Shogi Puzzles (詰將棋) ---

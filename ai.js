@@ -599,9 +599,9 @@ const ShogiAI = (() => {
     return best;
   }
 
-  function chooseMove(state, level = 3, opts = null) {
+  function chooseMove(state, level = 2, opts = null) {
     if (state.winner) return null;
-    const lv = Math.max(1, Math.min(6, Number(level) || 3));
+    const lv = Math.max(1, Math.min(6, Number(level) || 2));
     const cfg = LEVELS[lv];
     const rng = (opts && typeof opts.rng === 'function') ? opts.rng : Math.random;
     const legal = E.generateLegalMoves(state);
@@ -652,7 +652,7 @@ const ShogiAI = (() => {
     return chosen;
   }
 
-  function chooseMoveAsync(state, level = 3, opts = null) {
+  function chooseMoveAsync(state, level = 2, opts = null) {
     return new Promise(resolve => {
       setTimeout(() => resolve(chooseMove(state, level, opts)), 0);
     });

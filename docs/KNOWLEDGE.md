@@ -48,3 +48,4 @@
 
 - `2026-12-25`：v001 初版完成並發布至 GitHub Pages，通過 6 道品質驗收與 L1–L6 分級校準。
 - `2026-12-25`：v002（R2 規範升級）完成四層知識庫、`schemaVersion` 防禦性儲存、全域錯誤逃生出口、Design Tokens／44px 觸控／WCAG AA／`prefers-reduced-motion`、OG meta、R053 分享＋1.8s Toast、`Esc`/`?` 快捷鍵、CI `verify.yml`＋`tools/smoke.mjs`、v001 歷史封存與 UI 打磨（待於 `../shogi-master` 執行 `sync-ui.mjs` 同步上游變更）。
+- `2026-12-27`：v004（R106 體檢與修繕）實作猜招防洩題（鎖評估＋退出／接手／換局自動恢復）與兩段式提示（盤面起點虛線圈／持駒虛線框 → 正解虛線箭頭／落點圈，另計提示次不灌水純命中率）；將 `habu-52-silver` 合成殘片替換為完整 67 手 1989 NHK 盃羽生善治 vs 加藤一二三歷史原局並經 `engine.js` 全程驗證；補齊 18 語系 `studyMoveCount`、誠實純 JS 引擎規格與變因說明，並將首次預設難度改為 Lv.2（保留記憶上次選擇）。

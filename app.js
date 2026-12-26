@@ -11,7 +11,7 @@
   const C = ShogiClassics;
   const CFG = typeof ShogiConfig !== 'undefined' ? ShogiConfig : {
     id: 'shogi', publicUrl: 'https://peterkuo.github.io/shogi/', shortUrlLabel: 'peterkuo.github.io/shogi',
-    downloadPrefix: 'shogi', levels: [1, 2, 3, 4, 5, 6], defaultLevel: 3
+    downloadPrefix: 'shogi', levels: [1, 2, 3, 4, 5, 6], defaultLevel: 2
   };
   const STORAGE_KEY = 'taione:' + CFG.id + ':v1';
   const SCHEMA_VERSION = 1;
@@ -35,7 +35,7 @@
   // App state
   let langPref = 'auto';
   let currentLang = 'en';
-  let level = CFG.defaultLevel || 3;
+  let level = CFG.defaultLevel || 2;
   let pieceStyle = 'kanji'; // 'kanji' | 'intl'
   let mode = 'ai'; // 'ai' | 'local' | 'online' | 'spectate' | 'study' | 'setup'
   let humanSide = 'b'; // 'b' (Sente) or 'w' (Gote)
@@ -68,6 +68,10 @@
   let studyReturnSnapshot = null;
   let studyAutoTimer = null;
   let studyGuessMode = false;
+  let evalWasActiveBeforeGuess = false;
+  let studyGuessHintLevel = 0; // 0: none, 1: origin ring, 2: full dashed arrow / drop target
+  let studyGuessHintUsedPly = false;
+  let studyGuessStats = { pure: 0, wrong: 0, hinted: 0, hints: 0 };
   let studyCategory = 'all';
 
   // Setup state
@@ -504,6 +508,10 @@
     const marker = svgEl('marker', { id: 'evalArrow', markerWidth: '6', markerHeight: '6', refX: '4.5', refY: '3', orient: 'auto' });
     marker.appendChild(svgEl('path', { d: 'M0,0 L6,3 L0,6 Z', fill: 'rgba(56, 87, 74, 0.85)' }));
     defs.appendChild(marker);
+    // Arrowhead marker for Study Guess 2-stage hint
+    const hintMarker = svgEl('marker', { id: 'hintArrow', markerWidth: '6', markerHeight: '6', refX: '4.5', refY: '3', orient: 'auto' });
+    hintMarker.appendChild(svgEl('path', { d: 'M0,0 L6,3 L0,6 Z', fill: 'rgba(180, 83, 9, 0.92)' }));
+    defs.appendChild(hintMarker);
     svg.appendChild(defs);
 
     // Outer wood slab
@@ -685,8 +693,8 @@
       svg.appendChild(hit);
     }
 
-    // Evaluation best move arrow or drop ring
-    if (evalActive && lastEval && lastEval.topMoves && lastEval.topMoves.length > 0 && mode !== 'setup') {
+    // Evaluation best move arrow or drop ring (hidden in Guess Mode to prevent spoilers)
+    if (evalActive && !(mode === 'study' && studyGuessMode) && lastEval && lastEval.topMoves && lastEval.topMoves.length > 0 && mode !== 'setup') {
       const bm = lastEval.topMoves[0].move;
       if (bm) {
         const toRC = sqToDisplayRC(bm.to);
@@ -711,6 +719,54 @@
             'stroke-width': 5,
             'stroke-linecap': 'round',
             'marker-end': 'url(#evalArrow)',
+            'pointer-events': 'none'
+          }));
+        }
+      }
+    }
+
+    // Study Guess 2-stage hint overlay (Stage 1: origin dashed circle; Stage 2: dashed arrow / drop target)
+    if (mode === 'study' && studyGuessMode && studyGuessHintLevel > 0) {
+      const expMove = getStudyExpectedMove();
+      if (expMove) {
+        const toRC = sqToDisplayRC(expMove.to);
+        const tx = BOARD_X + toRC.dc * CELL_W + CELL_W / 2;
+        const ty = BOARD_Y + toRC.dr * CELL_H + CELL_H / 2;
+        if (!expMove.drop) {
+          const frRC = sqToDisplayRC(expMove.from);
+          const fx = BOARD_X + frRC.dc * CELL_W + CELL_W / 2;
+          const fy = BOARD_Y + frRC.dr * CELL_H + CELL_H / 2;
+          svg.appendChild(svgEl('circle', {
+            cx: fx, cy: fy, r: 19,
+            fill: 'none',
+            stroke: 'rgba(180, 83, 9, 0.92)',
+            'stroke-width': 3.2,
+            'stroke-dasharray': '5 3',
+            'pointer-events': 'none'
+          }));
+          if (studyGuessHintLevel >= 2) {
+            svg.appendChild(svgEl('line', {
+              x1: fx, y1: fy, x2: tx, y2: ty,
+              stroke: 'rgba(180, 83, 9, 0.9)',
+              'stroke-width': 4.5,
+              'stroke-dasharray': '6 4',
+              'stroke-linecap': 'round',
+              'marker-end': 'url(#hintArrow)',
+              'pointer-events': 'none'
+            }));
+          }
+        } else if (studyGuessHintLevel >= 2) {
+          svg.appendChild(svgEl('circle', {
+            cx: tx, cy: ty, r: 18,
+            fill: 'none',
+            stroke: 'rgba(180, 83, 9, 0.92)',
+            'stroke-width': 3.5,
+            'stroke-dasharray': '5 3',
+            'pointer-events': 'none'
+          }));
+          svg.appendChild(svgEl('circle', {
+            cx: tx, cy: ty, r: 5.5,
+            fill: 'rgba(180, 83, 9, 0.45)',
             'pointer-events': 'none'
           }));
         }
@@ -765,6 +821,7 @@
 
     const st = currentState();
     const canDropNow = !st.winner && st.turn === side && canHumanControl(side);
+    const hintExp = (mode === 'study' && studyGuessMode && studyGuessHintLevel >= 1) ? getStudyExpectedMove() : null;
     let any = false;
     for (const pt of E.HAND_TYPES) {
       const cnt = myHand[pt];
@@ -772,7 +829,8 @@
       any = true;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'hand-btn' + (selectedHandPt === pt && st.turn === side ? ' selected' : '');
+      const isHintDrop = Boolean(hintExp && hintExp.drop === pt && st.turn === side);
+      btn.className = 'hand-btn' + (selectedHandPt === pt && st.turn === side ? ' selected' : '') + (isHintDrop ? ' hint-origin' : '');
       btn.disabled = !canDropNow;
       btn.innerHTML = `<span>${pieceStyle === 'intl' ? E.INTL_LABEL[pt] : E.KANJI_ONE[pt]}</span>` +
         (cnt > 1 ? `<span class="hand-count">×${cnt}</span>` : '');
@@ -892,9 +950,9 @@
     $('resumeAiBtn').hidden = !(mode === 'ai' && !st.winner && !aiBusy && (!isViewingLatest() || st.turn !== humanSide));
     $('backToStudyBtn').hidden = !(studyReturnSnapshot && mode !== 'study');
 
-    // Eval metadata
+    // Eval metadata (suppressed during Guess Mode to avoid spoilers)
     const metaEl = $('statusMeta');
-    if (evalActive && lastEval && mode !== 'setup') {
+    if (evalActive && !(mode === 'study' && studyGuessMode) && lastEval && mode !== 'setup') {
       let txt = lastEval.mate !== null
         ? (lastEval.mate > 0 ? t('evalMateIn', { n: Math.abs(lastEval.mate) }) : t('evalMateAgainst', { n: Math.abs(lastEval.mate) }))
         : t('evalWinRate', { pct: lastEval.winPct });
@@ -916,16 +974,17 @@
     $('redoBtn').disabled = !canRedo;
     $('swapBtn').disabled = (mode === 'online' || mode === 'spectate');
 
-    // Evaluate button (respect 2P assist rules)
+    // Evaluate button (locked during Study Guess Mode; respect 2P assist rules)
     const evalBtn = $('evalBtn');
-    const assistAllowed = (mode === 'ai' || mode === 'study') ||
+    const guessLocked = (mode === 'study' && studyGuessMode);
+    const assistAllowed = !guessLocked && ((mode === 'ai' || mode === 'study') ||
       (mode === 'local' && BoardPvP.canUseAssist(pvpRules, st.turn)) ||
-      (mode === 'online' && BoardPvP.canUseAssist(pvpRules, pvpMySide));
+      (mode === 'online' && BoardPvP.canUseAssist(pvpRules, pvpMySide)));
     evalBtn.disabled = !assistAllowed;
-    evalBtn.setAttribute('aria-pressed', evalActive ? 'true' : 'false');
-    evalBtn.querySelector('.btn-label').textContent = evalActive ? t('evalStop') : t('evaluate');
-    const showEvalSelf = evalActive && mode !== 'online';
-    const showEvalOpp = evalActive && mode === 'ai';
+    evalBtn.setAttribute('aria-pressed', (!guessLocked && evalActive) ? 'true' : 'false');
+    evalBtn.querySelector('.btn-label').textContent = (!guessLocked && evalActive) ? t('evalStop') : t('evaluate');
+    const showEvalSelf = !guessLocked && evalActive && mode !== 'online';
+    const showEvalOpp = !guessLocked && evalActive && mode === 'ai';
     $('evalSelfSelect').hidden = !showEvalSelf;
     $('evalOpponentSelect').hidden = !showEvalOpp;
     $('playBar').classList.toggle('eval-open', showEvalSelf || showEvalOpp);
@@ -937,6 +996,26 @@
       $('studyDesc').textContent = studyGame.desc[currentLang] || studyGame.desc.en;
       $('studyAutoBtn').textContent = studyAutoTimer ? t('studyPause') : t('studyAuto');
       $('studyGuessBtn').classList.toggle('primary-btn', studyGuessMode);
+      const hintBtn = $('studyHintBtn');
+      if (hintBtn) {
+        hintBtn.hidden = !studyGuessMode;
+        hintBtn.disabled = !studyGuessMode || viewPly >= studyGame.moves.length;
+      }
+      const statsEl = $('studyGuessStats');
+      if (statsEl) {
+        const attempts = studyGuessStats.pure + studyGuessStats.wrong + studyGuessStats.hinted;
+        const showStats = studyGuessMode || attempts > 0 || studyGuessStats.hints > 0;
+        statsEl.hidden = !showStats;
+        if (showStats) {
+          const rate = attempts > 0 ? Math.round((studyGuessStats.pure / attempts) * 100) + '%' : '—';
+          statsEl.textContent = t('studyGuessStats', {
+            rate,
+            pure: studyGuessStats.pure,
+            total: attempts,
+            hints: studyGuessStats.hints
+          });
+        }
+      }
     }
 
     // Setup bar info
@@ -1042,13 +1121,17 @@
       const expectedUsi = studyGame.moves[viewPly];
       if (expectedUsi && E.moveToUsi(move) === expectedUsi) {
         const lbl = formatMoveLabel(currentState(), move, currentState().lastMove ? currentState().lastMove.to : -1);
+        if (studyGuessHintUsedPly) studyGuessStats.hinted++;
+        else studyGuessStats.pure++;
+        clearStudyHint();
         viewPly++;
         selectedSq = -1;
         selectedHandPt = 0;
         renderAll();
         showToast(t('studyGuessRight', { move: lbl }), $('studyGuessBtn'));
-        if (evalActive) triggerEval();
       } else if (expectedUsi) {
+        studyGuessStats.wrong++;
+        renderStatusAndControls();
         const expMove = E.usiToMove(currentState(), expectedUsi);
         let hint = expectedUsi;
         if (expMove) {
@@ -1105,11 +1188,12 @@
     aiToken++;
     aiBusy = false;
     viewPly = Math.max(0, Math.min(states.length - 1, ply));
+    clearStudyHint();
     selectedSq = -1;
     selectedHandPt = 0;
     lastEval = null;
     renderAll();
-    if (evalActive) triggerEval();
+    if (evalActive && !(mode === 'study' && studyGuessMode)) triggerEval();
   }
 
   async function triggerAiMove() {
@@ -1178,6 +1262,31 @@
     if (studyAutoTimer) { clearInterval(studyAutoTimer); studyAutoTimer = null; }
   }
 
+  function getStudyExpectedMove() {
+    if (mode !== 'study' || !studyGame || viewPly >= studyGame.moves.length) return null;
+    return E.usiToMove(currentState(), studyGame.moves[viewPly]);
+  }
+
+  function clearStudyHint() {
+    studyGuessHintLevel = 0;
+    studyGuessHintUsedPly = false;
+  }
+
+  function resetStudyGuessSession() {
+    studyGuessMode = false;
+    clearStudyHint();
+    studyGuessStats = { pure: 0, wrong: 0, hinted: 0, hints: 0 };
+  }
+
+  function restoreEvalAfterGuess() {
+    if (evalWasActiveBeforeGuess) {
+      evalWasActiveBeforeGuess = false;
+      evalActive = true;
+      renderAll();
+      triggerEval();
+    }
+  }
+
   function renderStudyDialogList() {
     const list = $('studyList');
     if (!list) return;
@@ -1198,7 +1307,7 @@
       titleSpan.textContent = title;
       const metaSpan = document.createElement('span');
       metaSpan.className = 'study-card-meta';
-      metaSpan.textContent = `${players} · ${g.moves.length} moves`;
+      metaSpan.textContent = `${players} · ${t('studyMoveCount', { n: g.moves.length })}`;
       btn.append(titleSpan, metaSpan);
       btn.onclick = () => {
         $('studyDialog').close();
@@ -1212,7 +1321,7 @@
     stopStudyAuto();
     closePvpIfOpen();
     studyGame = game;
-    studyGuessMode = false;
+    resetStudyGuessSession();
     mode = 'study';
     flipped = false;
     loadFromSfenAndUsi(game.sfen, game.moves);
@@ -1221,12 +1330,15 @@
     selectedHandPt = 0;
     lastEval = null;
     renderAll();
+    restoreEvalAfterGuess();
   }
 
   // Setup mode functions
   function enterSetupMode() {
     stopStudyAuto();
     closePvpIfOpen();
+    resetStudyGuessSession();
+    evalWasActiveBeforeGuess = false;
     const st = currentState();
     setupBoard = new Int8Array(st.board);
     setupHands = { b: new Int8Array(st.hands.b), w: new Int8Array(st.hands.w) };
@@ -1348,7 +1460,10 @@
   }
 
   function startPvpSession(role, code) {
+    stopStudyAuto();
     closePvpIfOpen();
+    resetStudyGuessSession();
+    evalWasActiveBeforeGuess = false;
     pvpRole = role;
     pvpRoomCode = BoardPvP.sanitizeRoomCode(code || BoardPvP.generateRoomCode());
     pvpMySide = role === 'host' ? 'b' : 'w';
@@ -1504,7 +1619,7 @@
     $('errorResetBtn').addEventListener('click', () => {
       try { localStorage.removeItem(STORAGE_KEY); } catch {}
       langPref = 'auto';
-      level = CFG.defaultLevel || 3;
+      level = CFG.defaultLevel || 2;
       pieceStyle = 'kanji';
       localOrient = 'same';
       $('errorBanner').hidden = true;
@@ -1623,6 +1738,7 @@
     });
 
     $('evalBtn').addEventListener('click', () => {
+      if (mode === 'study' && studyGuessMode) return;
       evalActive = !evalActive;
       if (!evalActive) {
         evalToken++;
@@ -1693,9 +1809,15 @@
       if (studyAutoTimer) {
         stopStudyAuto();
       } else {
+        if (studyGuessMode) {
+          studyGuessMode = false;
+          clearStudyHint();
+          restoreEvalAfterGuess();
+        }
         studyAutoTimer = setInterval(() => {
           if (viewPly < states.length - 1) {
             viewPly++;
+            clearStudyHint();
             renderAll();
           } else {
             stopStudyAuto();
@@ -1706,25 +1828,62 @@
       renderStatusAndControls();
     });
     $('studyGuessBtn').addEventListener('click', () => {
-      studyGuessMode = !studyGuessMode;
-      renderStatusAndControls();
+      if (!studyGuessMode) {
+        stopStudyAuto();
+        studyGuessMode = true;
+        clearStudyHint();
+        studyGuessStats = { pure: 0, wrong: 0, hinted: 0, hints: 0 };
+        if (evalActive) {
+          evalWasActiveBeforeGuess = true;
+          evalActive = false;
+          evalToken++;
+          lastEval = null;
+        }
+        renderAll();
+      } else {
+        studyGuessMode = false;
+        clearStudyHint();
+        renderAll();
+        restoreEvalAfterGuess();
+      }
+    });
+    $('studyHintBtn').addEventListener('click', () => {
+      if (mode !== 'study' || !studyGuessMode || !studyGame || viewPly >= studyGame.moves.length) return;
+      if (studyGuessHintLevel < 2) {
+        if (studyGuessHintLevel === 0 && !studyGuessHintUsedPly) {
+          studyGuessHintUsedPly = true;
+          studyGuessStats.hints++;
+        }
+        studyGuessHintLevel++;
+        renderAll();
+      }
     });
     $('studyPlayFromHereBtn').addEventListener('click', () => {
       stopStudyAuto();
       studyReturnSnapshot = { game: studyGame, ply: viewPly };
+      studyGuessMode = false;
+      clearStudyHint();
       const st = currentState();
       mode = 'ai';
       humanSide = st.turn;
       states = states.slice(0, viewPly + 1);
       moves = moves.slice(0, viewPly);
       renderAll();
+      restoreEvalAfterGuess();
     });
     $('studyPickBtn').addEventListener('click', () => { renderStudyDialogList(); $('studyDialog').showModal(); });
     $('studyExitBtn').addEventListener('click', () => {
       stopStudyAuto();
       studyGame = null;
       studyReturnSnapshot = null;
+      const shouldRestore = evalWasActiveBeforeGuess;
+      resetStudyGuessSession();
       startFreshGame('ai', 'b');
+      if (shouldRestore) {
+        evalActive = true;
+        renderAll();
+        triggerEval();
+      }
     });
 
     // Setup bar
@@ -1784,6 +1943,8 @@
       }
       closePvpIfOpen();
       stopStudyAuto();
+      resetStudyGuessSession();
+      evalWasActiveBeforeGuess = false;
       mode = 'ai';
       loadFromSfenAndUsi(res.initialSfen, res.moves.map(m => E.moveToUsi(m)));
       saveLocal();
@@ -1893,6 +2054,8 @@
     aiToken++;
     aiBusy = false;
     evalActive = false;
+    evalWasActiveBeforeGuess = false;
+    resetStudyGuessSession();
     lastEval = null;
     studyReturnSnapshot = null;
     mode = newMode;

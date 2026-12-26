@@ -306,7 +306,7 @@ test('Gate 3: Nifu, Uchifuzume vs Tsuki-fuzume, Sennichite, Perpetual Check & Ny
   assert.equal(impWin.winner, 'b');
   assert.equal(impWin.reason, 'impasse_win');
 
-  // Classics library 100% legal + Tsume-Shogi checkmates
+  // Classics library 100% legal + Tsume-Shogi checkmates + complete 1989 Habu vs Kato game
   for (const g of C.GAMES) {
     let st = E.fromSfen(g.sfen);
     for (const u of g.moves) {
@@ -315,7 +315,54 @@ test('Gate 3: Nifu, Uchifuzume vs Tsuki-fuzume, Sennichite, Perpetual Check & Ny
       st = E.applyMove(st, m, { trusted: true });
     }
     if (g.cat === 'tsume') assert.equal(st.reason, 'checkmate', `Tsume ${g.id} must end in checkmate`);
+    if (g.id === 'habu-kato-1989') {
+      assert.equal(g.moves.length, 67, '1989 Habu vs Kato must have full 67 moves');
+      assert.equal(g.moves[60], 'S*5b', 'Move 61 must be legendary S*5b');
+      assert.equal(E.isInCheck(st.board, st.turn), true, 'Final move 67 G*3b must deliver check');
+    }
   }
+});
+
+// =========================================================================
+// R106 Regression Tests: Default Lv.2, Honest 18-Lang Engine Claims, Guess Anti-Spoiler & 2-Stage Hint
+// =========================================================================
+test('R106: Default level is 2, 18 languages have honest engine specs & no ELO exaggeration', () => {
+  const cfgSrc = fs.readFileSync(new URL('../config.js', import.meta.url), 'utf8');
+  assert.match(cfgSrc, /defaultLevel:\s*2\b/);
+
+  const appSrc = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  assert.match(appSrc, /defaultLevel:\s*2\b/);
+  assert.match(appSrc, /let level = CFG\.defaultLevel \|\| 2;/);
+  assert.doesNotMatch(appSrc, /\$\{g\.moves\.length\} moves/, 'Study list move count must be localized');
+
+  const locCtx = { module: { exports: {} }, exports: {} };
+  vm.runInNewContext(fs.readFileSync(new URL('../locales.js', import.meta.url), 'utf8'), locCtx);
+  const { messages } = locCtx.module.exports;
+  assert.equal(Object.keys(messages).length, 18);
+  for (const [lang, dict] of Object.entries(messages)) {
+    for (const key of ['studyHint', 'studyGuessStats', 'studyMoveCount', 'helpLevels']) {
+      assert.ok(dict[key] && dict[key].trim().length > 0, `Missing ${lang}.${key}`);
+    }
+    assert.doesNotMatch(dict.helpLevels, /\b\d{4}\s*elo\b/i, `${lang}.helpLevels must not claim uncalibrated ELO`);
+    assert.doesNotMatch(dict.helpLevels, /grandmaster/i, `${lang}.helpLevels must not overclaim grandmaster in pure-JS edition`);
+  }
+
+  const readmeSrc = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  assert.match(readmeSrc, /default Lv\.2/i);
+  assert.match(readmeSrc, /no uncalibrated ELO/i);
+});
+
+test('R106: Study Guess anti-spoiler, eval lock/restore, 2-stage hint & pure hit rate wiring', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="studyHintBtn"[^>]*hidden[^>]*data-text="studyHint"/);
+  assert.match(html, /id="studyGuessStats"[^>]*hidden/);
+
+  const appSrc = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  assert.match(appSrc, /evalWasActiveBeforeGuess/);
+  assert.match(appSrc, /studyGuessHintLevel/);
+  assert.match(appSrc, /restoreEvalAfterGuess/);
+  assert.match(appSrc, /const guessLocked = \(mode === 'study' && studyGuessMode\)/);
+  assert.match(appSrc, /if \(studyGuessHintUsedPly\) studyGuessStats\.hinted\+\+;\s*else studyGuessStats\.pure\+\+;/);
 });
 
 // =========================================================================

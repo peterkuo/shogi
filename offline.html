@@ -260,7 +260,7 @@ button:active:not(:disabled) {
 }
 
 #update[hidden] { display: none; }
-.pvp-banner[hidden], .pvp-opp-assist[hidden], .copy-fallback[hidden], .study-bar[hidden], .setup-bar[hidden], .pvp-active-info[hidden], #shareRoomRow[hidden], #evalSelfSelect[hidden], #evalOpponentSelect[hidden], #pvpActionsBtn[hidden], #newGameOnlineNote[hidden] {
+.pvp-banner[hidden], .pvp-opp-assist[hidden], .copy-fallback[hidden], .study-bar[hidden], .setup-bar[hidden], .pvp-active-info[hidden], #shareRoomRow[hidden], #evalSelfSelect[hidden], #evalOpponentSelect[hidden], #pvpActionsBtn[hidden], #newGameOnlineNote[hidden], #studyHintBtn[hidden], #studyGuessStats[hidden] {
   display: none;
 }
 
@@ -372,6 +372,12 @@ button:active:not(:disabled) {
   color: var(--accent-ink);
   border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(56, 87, 74, 0.3);
+}
+
+.hand-btn.hint-origin {
+  outline: 2.5px dashed #b45309;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.22);
 }
 
 .hand-btn:disabled {
@@ -509,6 +515,14 @@ button:active:not(:disabled) {
   margin: 0;
   font-size: 0.86rem;
   color: var(--muted);
+}
+
+.study-guess-stats {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }
 
 .study-controls, .setup-actions, .setup-toggles {
@@ -1107,6 +1121,7 @@ dialog::backdrop {
         <span id="studyMeta"></span>
       </div>
       <p id="studyDesc" class="study-desc"></p>
+      <p id="studyGuessStats" class="study-guess-stats" hidden></p>
       <div class="study-controls">
         <button id="studyFirstBtn" type="button" aria-label="First">|◀</button>
         <button id="studyPrevBtn" type="button" aria-label="Previous">◀</button>
@@ -1114,6 +1129,7 @@ dialog::backdrop {
         <button id="studyLastBtn" type="button" aria-label="Last">▶|</button>
         <button id="studyAutoBtn" type="button" data-text="studyAuto">Auto</button>
         <button id="studyGuessBtn" type="button" data-text="studyGuess">Guess</button>
+        <button id="studyHintBtn" type="button" hidden data-text="studyHint">💡 Hint</button>
         <button id="studyPlayFromHereBtn" type="button" class="primary-btn" data-text="studyPlayFromHere">Play from here</button>
         <button id="studyPickBtn" type="button" data-text="studyPickAnother">Library</button>
         <button id="studyExitBtn" type="button" data-text="studyExit">Exit Study</button>
@@ -1349,7 +1365,7 @@ SOFTWARE.</pre></details>
 
   <div id="appToast" popover="manual" class="app-toast" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v003';
+const RELEASE = 'v004';
 </script>
 <script>
 'use strict';
@@ -1364,9 +1380,9 @@ const messages = {
     cancel: 'Cancel',
     level1: 'Lv.1 Beginner',
     level2: 'Lv.2 Casual',
-    level3: 'Lv.3 Club',
-    level4: 'Lv.4 Advanced',
-    level5: 'Lv.5 Master',
+    level3: 'Lv.3 Intermediate',
+    level4: 'Lv.4 Club',
+    level5: 'Lv.5 Strong',
     level6: 'Lv.6 Expert',
     modeAi: 'vs AI',
     modeLocal: 'Local 2P',
@@ -1436,9 +1452,12 @@ const messages = {
     studyCatMaster: 'Master Motifs',
     studyCatTsume: 'Tsume-Shogi',
     studyStep: 'Move {cur}/{total}',
+    studyMoveCount: '{n} moves',
     studyAuto: 'Auto',
     studyPause: 'Pause',
     studyGuess: 'Guess',
+    studyHint: '💡 Hint',
+    studyGuessStats: 'Pure accuracy: {rate} ({pure}/{total}) · Hints: {hints}',
     studyGuessRight: 'Correct! {move}',
     studyGuessWrong: 'Try again (hint: {hint})',
     studyGuessDropHint: 'Drop {piece}',
@@ -1522,7 +1541,7 @@ const messages = {
     pvpOrientFlip: 'Auto-flip (phone)',
     helpTitle: 'Shogi Guide',
     helpRules: '<strong>Standard Hon-Shogi Rules:</strong> 9×9 board, Sente ☗ moves first. Captured pieces join your hand (Komadai) and may be dropped on empty squares. Enforces <strong>Nifu</strong> (no two unpromoted pawns on one file), <strong>Uchifuzume</strong> (no drop-pawn checkmate), mandatory promotion on dead ranks, <strong>Sennichite</strong> (4-fold repetition; perpetual check loses), and <strong>Impasse Declaration</strong> (King + 10 pieces in enemy zone, ≥28 pts Sente / ≥27 pts Gote).',
-    helpLevels: '<strong>6 Calibrated AI Levels:</strong> Lv.1 Beginner to Lv.6 Expert (pure JS search with Zobrist TT, PVS, quiescence, and Komadai evaluation). Lv.3–6 never miss mate-in-1; Lv.4–6 are 100% deterministic. Single-player Evaluate adjusts expected win rate to your chosen opponent level.',
+    helpLevels: '<strong>6 Calibrated Pure-JS Levels:</strong> Lv.1–Lv.6 use pure-JS Iterative Deepening PVS with Zobrist TT, Quiescence Search, and Komadai/castle evaluation (depths 2–4, calibrated budgets of 1.6k–45k nodes; Fast/Deep/Ultra Evaluate up to 240k nodes). Lv.3–6 never miss mate-in-1; Lv.4–6 are deterministic. Actual strength varies with position complexity, search budget, and device speed. Single-player Evaluate adjusts expected win rate to your chosen opponent level.',
     helpShortcuts: '<strong>Controls & Study:</strong> Tap a piece (or hand piece) then tap destination. Tap any move in the scrollable log to review, evaluate, or branch off. Export or paste SFEN, USI, KIF, or CSA records anytime. Shortcuts: <strong>Esc</strong> (close dialog / clear selection), <strong>?</strong> (help), <strong>Ctrl/⌘+S</strong> (download offline HTML).',
     checkUpdate: 'Check & install update',
     checking: 'Checking…',
@@ -1557,10 +1576,10 @@ const messages = {
     cancel: '取消',
     level1: 'Lv.1 入門新手',
     level2: 'Lv.2 輕鬆切磋',
-    level3: 'Lv.3 棋社段位',
-    level4: 'Lv.4 業餘高段',
-    level5: 'Lv.5 縣市強豪',
-    level6: 'Lv.6 頂尖高手',
+    level3: 'Lv.3 進階棋友',
+    level4: 'Lv.4 棋社好手',
+    level5: 'Lv.5 業餘強手',
+    level6: 'Lv.6 專家級',
     modeAi: '單人對電腦',
     modeLocal: '同機雙人',
     modeOnline: '連線雙人',
@@ -1629,13 +1648,16 @@ const messages = {
     studyCatMaster: '名局實戰',
     studyCatTsume: '詰將棋',
     studyStep: '第 {cur}/{total} 手',
+    studyMoveCount: '共 {n} 手',
     studyAuto: '自動播放',
     studyPause: '暫停',
     studyGuess: '猜著練習',
+    studyHint: '💡 提示',
+    studyGuessStats: '純命中率：{rate}（{pure}/{total}）· 提示：{hints} 次',
     studyGuessRight: '猜對了！{move}',
     studyGuessWrong: '再試試看（提示：{hint}）',
     studyGuessDropHint: '{piece}打',
-    studyPlayFromHere: '從此步開打',
+    studyPlayFromHere: '從此手開打',
     studyPickAnother: '切換棋譜',
     studyExit: '離開打譜',
     setupHint: '點選下方棋子再點棋盤擺放；點擊盤面棋子可切換成駒或移除。',
@@ -1715,7 +1737,7 @@ const messages = {
     pvpOrientFlip: '自動翻轉（手機）',
     helpTitle: '將棋操作與規則說明',
     helpRules: '<strong>標準本將棋規則：</strong>9×9 盤面，先手 ☗ 先行。吃掉的敵子會進入己方持駒台，可於空白格打入。嚴格實作<strong>二步</strong>（同筋不可有兩枚未成步）、<strong>打步詰</strong>（禁止打步直接將死）、無處可去強制成駒、<strong>千日手</strong>（同局面含持駒出現 4 次判和；連續王手千日手判王手方負）與<strong>入玉宣言</strong>（玉與 10 枚己子入敵陣，大駒 5 分／小駒 1 分，先手 ≥28 分／後手 ≥27 分即可宣言獲勝）。',
-    helpLevels: '<strong>六級校準 AI 引擎：</strong>Lv.1 入門新手至 Lv.6 頂尖高手（純 JS 置換表 + PVS + 靜態搜尋 + 持駒與圍玉評估）。Lv.3–6 一步必殺／必防 0% 漏算，Lv.4–6 完全確定性無抖動。單人對電腦時，「◎ 評估」會依當前對手難度換算實際預期勝率；雙人、打譜與擺殘局維持客觀最強勝率。',
+    helpLevels: '<strong>六級純 JS 校準引擎：</strong>Lv.1–Lv.6 採純 JS 迭代加深 PVS、Zobrist 置換表、靜態搜尋與持駒圍玉評估（搜尋深度 2–4 層，節點預算 1,600–45,000 節點；評估可達 240,000 節點）。Lv.3–6 一步必殺／必防 0% 漏算，Lv.4–6 完全確定性無抖動。實際棋力會隨局面複雜度、時間／節點預算與裝置運算效能而異。單人對電腦時，「◎ 評估」會依當前對手難度換算實際預期勝率；雙人、打譜與擺殘局維持客觀最強勝率。',
     helpShortcuts: '<strong>操作與棋譜：</strong>點擊盤面或持駒台棋子再點落點。點選上方棋譜任一手可跳步檢視、評估或從該步分支續下；「存／讀棋譜」支援 SFEN、USI、KIF 與 CSA 手動貼上還原。快捷鍵：<strong>Esc</strong>（關彈窗／取消選取）、<strong>?</strong>（說明）、<strong>Ctrl/⌘+S</strong>（下載離線單檔）。',
     checkUpdate: '檢查更新並安裝',
     checking: '檢查更新中…',
@@ -1750,10 +1772,10 @@ const messages = {
     cancel: '取消',
     level1: 'Lv.1 入门新手',
     level2: 'Lv.2 轻松切磋',
-    level3: 'Lv.3 棋社段位',
-    level4: 'Lv.4 业余高段',
-    level5: 'Lv.5 省市强豪',
-    level6: 'Lv.6 顶尖高手',
+    level3: 'Lv.3 进阶棋友',
+    level4: 'Lv.4 棋社好手',
+    level5: 'Lv.5 业余强手',
+    level6: 'Lv.6 专家级',
     modeAi: '单人对电脑',
     modeLocal: '同机双人',
     modeOnline: '联机双人',
@@ -1822,13 +1844,16 @@ const messages = {
     studyCatMaster: '名局实战',
     studyCatTsume: '诘将棋',
     studyStep: '第 {cur}/{total} 手',
+    studyMoveCount: '共 {n} 手',
     studyAuto: '自动播放',
     studyPause: '暂停',
     studyGuess: '猜着练习',
+    studyHint: '💡 提示',
+    studyGuessStats: '纯命中率：{rate}（{pure}/{total}）· 提示：{hints} 次',
     studyGuessRight: '猜对了！{move}',
     studyGuessWrong: '再试试看（提示：{hint}）',
     studyGuessDropHint: '{piece}打',
-    studyPlayFromHere: '从此步开打',
+    studyPlayFromHere: '从此手开打',
     studyPickAnother: '切换棋谱',
     studyExit: '离开打谱',
     setupHint: '点选下方棋子再点棋盘摆放；点击盘面棋子可切换成驹或移除。',
@@ -1908,7 +1933,7 @@ const messages = {
     pvpOrientFlip: '自动翻转（手机）',
     helpTitle: '将棋操作与规则说明',
     helpRules: '<strong>标准本将棋规则：</strong>9×9 盘面，先手 ☗ 先行。吃子进持驹台可打入。严格执行<strong>二步</strong>、<strong>打步诘</strong>、无处可去强制成驹、<strong>千日手</strong>（连续王手千日手判王手方负）与<strong>入玉宣言</strong>。',
-    helpLevels: '<strong>六级校准 AI 引擎：</strong>Lv.1 入门新手至 Lv.6 顶尖高手，Lv.3–6 零漏杀，Lv.4–6 完全确定性。单人对电脑时评估依当前对手难度换算预期胜率。',
+    helpLevels: '<strong>六级纯 JS 校准引擎：</strong>Lv.1–Lv.6 采用纯 JS 迭代加深 PVS、Zobrist 置换表、静态搜索与持驹围玉评估（搜索深度 2–4 层，节点预算 1,600–45,000 节点；评估可达 240,000 节点）。Lv.3–6 零漏杀，Lv.4–6 完全确定性。实际棋力会随局面复杂度、时间／节点预算与设备性能而异。单人对电脑时评估依当前对手难度换算预期胜率。',
     helpShortcuts: '<strong>操作与棋谱：</strong>点击盘面或持驹台棋子再点落点。点击上方棋谱任一手可跳步检视、评估或分支续下；支持 SFEN / USI / KIF / CSA 粘贴导入。快捷键：<strong>Esc</strong>（关闭弹窗／取消选取）、<strong>?</strong>（说明）、<strong>Ctrl/⌘+S</strong>（下载离线单文件）。',
     checkUpdate: '检查更新并安装',
     checking: '检查更新中…',
@@ -1945,8 +1970,8 @@ const messages = {
     level2: 'Lv.2 初級',
     level3: 'Lv.3 中級',
     level4: 'Lv.4 上級',
-    level5: 'Lv.5 有段',
-    level6: 'Lv.6 高段',
+    level5: 'Lv.5 強手',
+    level6: 'Lv.6 熟練',
     modeAi: 'AI対局',
     modeLocal: '二人対局',
     modeOnline: 'オンライン',
@@ -2015,9 +2040,12 @@ const messages = {
     studyCatMaster: '名局・手筋',
     studyCatTsume: '詰将棋',
     studyStep: '{cur}/{total} 手目',
+    studyMoveCount: '全{n}手',
     studyAuto: '自動再生',
     studyPause: '一時停止',
     studyGuess: '次の一手',
+    studyHint: '💡 ヒント',
+    studyGuessStats: '自力正答率：{rate}（{pure}/{total}）· ヒント：{hints}回',
     studyGuessRight: '正解！{move}',
     studyGuessWrong: '不正解（ヒント：{hint}）',
     studyGuessDropHint: '{piece}打',
@@ -2101,7 +2129,7 @@ const messages = {
     pvpOrientFlip: '自動反転（スマホ）',
     helpTitle: '将棋ガイド',
     helpRules: '<strong>本将棋ルール：</strong>9×9盤、先手 ☗ 先行。二歩・打ち歩詰め・行き所のない駒・連続王手の千日手（反則負け）・27点入玉宣言法に完全対応。',
-    helpLevels: '<strong>6段階AI：</strong>Lv.1〜Lv.6まで段階調整済み。Lv.3〜6は1手詰の見落とし0%、Lv.4〜6は完全決定論。',
+    helpLevels: '<strong>6段階 純JS調整エンジン：</strong>Lv.1〜Lv.6は純JSの反復深化PVS・Zobrist置換表・静止探索・持駒囲い評価を使用（探索深さ2〜4手、ノード予算1,600〜45,000；評価は最大240,000ノード）。Lv.3〜6は1手詰の見落とし0%、Lv.4〜6は完全決定論。実際の強さは局面の複雑さ・探索予算・端末性能により変動します。',
     helpShortcuts: '<strong>操作：</strong>盤上や持駒をタップして着手。棋譜欄から任意の手へ戻って検討・分岐再開が可能です。ショートカット：<strong>Esc</strong>（閉じる／選択解除）、<strong>?</strong>（ヘルプ）、<strong>Ctrl/⌘+S</strong>（オフライン HTML 保存）。',
     checkUpdate: '更新を確認して適用',
     checking: '確認中…',
@@ -2131,20 +2159,104 @@ const messages = {
 
 // Complete translations for the remaining 14 languages (all 18 languages supported cleanly)
 const EXTRA_LANGS = {
-  ko: { appTitle: '쇼기', autoLang: '자동', share: '공유', shareNative: '공유…', shareCopied: '복사되었습니다!', shareAppText: '6단계 AI와 츠메쇼기를 지원하는 오프라인 쇼기 웹 앱.', copyFallbackLabel: '선택하여 복사:', errorNotice: '예기치 않은 오류가 발생했습니다. 설정을 초기화하거나 새로고침하세요.', errorReset: '설정 초기화', errorReload: '새로고침', help: '도움말', close: '닫기', undo: '무르기', redo: '앞으로', swap: '선후 교대', evaluate: '평가', newGameShort: '새 대국', modesMenu: '모드', sente: '선후 ☗', gote: '후수 ☖', checkUpdate: '업데이트 확인 및 설치', updates: '설치된 앱은 "업데이트 확인 및 설치"를 누를 때까지 현재 버전을 유지합니다.', browserUpdates: '브라우저 탭에서는 새로고침 시 최신 버전을 자동 확인합니다.', downloadHelp: '단일 오프라인 HTML 파일을 저장해 오프라인에서 대국하세요.', fixedVersion: '이 오프라인 HTML 파일은 저장된 버전으로 고정되며 온라인에서도 자동 업데이트되지 않습니다.' },
-  es: { appTitle: 'Shogi', autoLang: 'Auto', share: 'Compartir', shareNative: 'Compartir…', shareCopied: '¡Copiado!', shareAppText: 'Shogi sin conexión con IA de 6 niveles, estudios y P2P.', copyFallbackLabel: 'Selecciona y copia:', errorNotice: 'Ocurrió un error inesperado. Puedes restablecer o recargar.', errorReset: 'Restablecer', errorReload: 'Recargar', help: 'Ayuda', close: 'Cerrar', undo: 'Deshacer', redo: 'Avanzar', swap: 'Cambiar', evaluate: 'Evaluar', newGameShort: 'Nueva', modesMenu: 'Modos', checkUpdate: 'Buscar e instalar actualización', updates: 'Las apps instaladas conservan su versión hasta pulsar "Buscar e instalar actualización".', browserUpdates: 'En una pestaña del navegador, recargar comprueba nuevas versiones.', downloadHelp: 'Guarda un archivo HTML autónomo (Ctrl+S / ⌘S) para jugar sin conexión.', fixedVersion: 'Este archivo HTML sin conexión queda fijo en su versión guardada.' },
-  pt: { appTitle: 'Shogi', autoLang: 'Auto', share: 'Partilhar', shareNative: 'Partilhar…', shareCopied: 'Copiado!', shareAppText: 'Shogi offline com IA de 6 níveis, estudos e P2P.', copyFallbackLabel: 'Selecione e copie:', errorNotice: 'Ocorreu um erro inesperado. Pode repor ou recarregar.', errorReset: 'Repor definições', errorReload: 'Recarregar', help: 'Ajuda', close: 'Fechar', undo: 'Desfazer', redo: 'Avançar', swap: 'Trocar', evaluate: 'Avaliar', newGameShort: 'Novo jogo', modesMenu: 'Modos', checkUpdate: 'Verificar e instalar atualização', updates: 'Apps instalados mantêm a versão até clicar em "Verificar e instalar atualização".', browserUpdates: 'No navegador, atualizar a página verifica novas versões automaticamente.', downloadHelp: 'Salve um arquivo HTML único (Ctrl+S / ⌘S) para jogar offline.', fixedVersion: 'Este arquivo HTML offline permanece fixo na versão salva.' },
-  fr: { appTitle: 'Shogi', autoLang: 'Auto', share: 'Partager', shareNative: 'Partager…', shareCopied: 'Copié !', shareAppText: 'Shogi hors ligne avec IA 6 niveaux, études et P2P.', copyFallbackLabel: 'Sélectionnez et copiez :', errorNotice: 'Une erreur inattendue est survenue. Réinitialisez ou rechargez.', errorReset: 'Réinitialiser', errorReload: 'Recharger', help: 'Aide', close: 'Fermer', undo: 'Annuler', redo: 'Avancer', swap: 'Inverser', evaluate: 'Évaluer', newGameShort: 'Nouvelle', modesMenu: 'Modes', checkUpdate: 'Vérifier et installer', updates: 'Les applications installées restent sur leur version jusqu’à « Vérifier et installer ».', browserUpdates: 'Dans le navigateur, actualiser vérifie automatiquement les nouvelles versions.', downloadHelp: 'Enregistrez un fichier HTML autonome (Ctrl+S / ⌘S) pour jouer hors ligne.', fixedVersion: 'Ce fichier HTML hors ligne reste figé à sa version enregistrée.' },
-  de: { appTitle: 'Shogi', autoLang: 'Auto', share: 'Teilen', shareNative: 'Teilen…', shareCopied: 'Kopiert!', shareAppText: 'Offline-Shogi mit 6-stufiger KI, Studien und P2P.', copyFallbackLabel: 'Auswählen & kopieren:', errorNotice: 'Ein unerwarteter Fehler ist aufgetreten. Zurücksetzen oder neu laden.', errorReset: 'Zurücksetzen', errorReload: 'Neu laden', help: 'Hilfe', close: 'Schließen', undo: 'Zurück', redo: 'Vorwärts', swap: 'Wechseln', evaluate: 'Bewerten', newGameShort: 'Neu', modesMenu: 'Modi', checkUpdate: 'Update prüfen & installieren', updates: 'Installierte Apps bleiben auf ihrer Version bis zu „Update prüfen & installieren“.', browserUpdates: 'Im Browser prüft Neuladen automatisch auf neuere Versionen.', downloadHelp: 'Speichern Sie eine eigenständige HTML-Datei (Strg+S / ⌘S) für Offline-Spiele.', fixedVersion: 'Diese eigenständige HTML-Datei bleibt auf ihrer gespeicherten Version.' },
-  it: { appTitle: 'Shogi', autoLang: 'Auto', share: 'Condividi', shareNative: 'Condividi…', shareCopied: 'Copiato!', shareAppText: 'Shogi offline con IA a 6 livelli, studi e P2P.', copyFallbackLabel: 'Seleziona e copia:', errorNotice: 'Errore imprevisto. Puoi ripristinare o ricaricare.', errorReset: 'Ripristina', errorReload: 'Ricarica', help: 'Guida', close: 'Chiudi', undo: 'Annulla', redo: 'Avanti', swap: 'Scambia', evaluate: 'Valuta', newGameShort: 'Nuova', modesMenu: 'Modi', checkUpdate: 'Controlla e installa', updates: 'Le app installate restano sulla versione attuale finché non premi "Controlla e installa".', browserUpdates: 'Nel browser, ricaricare controlla automaticamente gli aggiornamenti.', downloadHelp: 'Salva un singolo file HTML (Ctrl+S / ⌘S) per giocare offline.', fixedVersion: 'Questo file HTML offline rimane fisso alla versione salvata.' },
-  ru: { appTitle: 'Сёги', autoLang: 'Авто', share: 'Поделиться', shareNative: 'Поделиться…', shareCopied: 'Скопировано!', shareAppText: 'Офлайн-сёги с ИИ 6 уровней, задачами цумэ и P2P.', copyFallbackLabel: 'Выделите и скопируйте:', errorNotice: 'Произошла непредвиденная ошибка. Сбросьте настройки или перезагрузите.', errorReset: 'Сбросить', errorReload: 'Перезагрузить', help: 'Справка', close: 'Закрыть', undo: 'Назад', redo: 'Вперёд', swap: 'Смена', evaluate: 'Оценка', newGameShort: 'Новая', modesMenu: 'Режимы', checkUpdate: 'Проверить и установить', updates: 'Установленные приложения сохраняют версию до нажатия «Проверить и установить».', browserUpdates: 'В браузере обновление страницы автоматически проверяет новую версию.', downloadHelp: 'Сохраните автономный HTML-файл (Ctrl+S / ⌘S) для игры офлайн.', fixedVersion: 'Этот автономный HTML-файл зафиксирован на сохранённой версии.' },
-  tr: { appTitle: 'Şogi', autoLang: 'Oto', share: 'Paylaş', shareNative: 'Paylaş…', shareCopied: 'Kopyalandı!', shareAppText: '6 seviyeli yapay zekâ ve P2P özellikli çevrimdışı Şogi.', copyFallbackLabel: 'Seç ve kopyala:', errorNotice: 'Beklenmeyen bir hata oluştu. Ayarları sıfırlayabilir veya yenileyebilirsiniz.', errorReset: 'Sıfırla', errorReload: 'Yenile', help: 'Yardım', close: 'Kapat', undo: 'Geri Al', redo: 'İleri', swap: 'Değiş', evaluate: 'Değerlendir', newGameShort: 'Yeni', modesMenu: 'Modlar', checkUpdate: 'Güncellemeyi denetle ve yükle', updates: 'Yüklü uygulamalar "Güncellemeyi denetle ve yükle" tıklanana kadar mevcut sürümde kalır.', browserUpdates: 'Tarayıcıda yenilemek yeni sürümleri otomatik denetler.', downloadHelp: 'Çevrimdışı oynamak için tek bir HTML dosyası kaydedin (Ctrl+S / ⌘S).', fixedVersion: 'Bu çevrimdışı HTML dosyası kaydedilen sürümde sabit kalır.' },
-  ar: { appTitle: 'شوغي', autoLang: 'تلقائي', share: 'مشاركة', shareNative: 'مشاركة…', shareCopied: 'تم النسخ!', shareAppText: 'شوغي دون اتصال مع ذكاء اصطناعي من 6 مستويات ولعب P2P.', copyFallbackLabel: 'حدد وانسخ:', errorNotice: 'حدث خطأ غير متوقع. يمكنك إعادة ضبط الإعدادات أو إعادة التحميل.', errorReset: 'إعادة الضبط', errorReload: 'إعادة التحميل', help: 'مساعدة', close: 'إغلاق', undo: 'تراجع', redo: 'تقدم', swap: 'تبديل', evaluate: 'تقييم', newGameShort: 'جديد', modesMenu: 'الأوضاع', checkUpdate: 'التحقق والتثبيت', updates: 'تبقى التطبيقات المثبتة على إصدارها حتى النقر على "التحقق والتثبيت".', browserUpdates: 'في المتصفح، يقوم التحديث تلقائياً بالتحقق من الإصدارات الجديدة.', downloadHelp: 'احفظ ملف HTML مستقلاً للعب دون اتصال.', fixedVersion: 'يبقى ملف HTML هذا ثابتاً على الإصدار المحفوظ حتى عند الاتصال.' },
-  hi: { appTitle: 'शोगी', autoLang: 'स्वतः', share: 'साझा करें', shareNative: 'साझा करें…', shareCopied: 'कॉपी हो गया!', shareAppText: '6-स्तरीय AI और P2P के साथ ऑफ़लाइन शोगी।', copyFallbackLabel: 'चुनें और कॉपी करें:', errorNotice: 'एक अप्रत्याशित त्रुटि हुई। आप सेटिंग रीसेट या रीलोड कर सकते हैं।', errorReset: 'सेटिंग रीसेट करें', errorReload: 'रीलोड करें', help: 'सहायता', close: 'बंद करें', undo: 'पूर्ववत', redo: 'आगे', swap: 'बदलें', evaluate: 'मूल्यांकन', newGameShort: 'नया खेल', modesMenu: 'मोड', checkUpdate: 'अपडेट जांचें और इंस्टॉल करें', updates: 'इंस्टॉल किए गए ऐप "अपडेट जांचें और इंस्टॉल करें" दबाने तक वर्तमान संस्करण पर रहते हैं।', browserUpdates: 'ब्राउज़र में रीलोड करने पर नए संस्करण स्वतः जांचे जाते हैं।', downloadHelp: 'ऑफ़लाइन खेलने के लिए एकल HTML फ़ाइल सहेजें।', fixedVersion: 'यह ऑफ़लाइन HTML फ़ाइल अपने सहेजे गए संस्करण पर स्थिर रहती है।' },
-  bn: { appTitle: 'শোগি', autoLang: 'স্বয়ংক্রিয়', share: 'শেয়ার', shareNative: 'শেয়ার…', shareCopied: 'কপি হয়েছে!', shareAppText: '৬-স্তরের AI ও P2P সহ অফলাইন শোগি।', copyFallbackLabel: 'নির্বাচন করে কপি করুন:', errorNotice: 'একটি অপ্রত্যাশিত ত্রুটি ঘটেছে। সেটিংস রিসেট বা রিলোড করুন।', errorReset: 'রিসেট', errorReload: 'রিলোড', help: 'সাহায্য', close: 'বন্ধ', undo: 'পূর্বাবস্থা', redo: 'এগিয়ে', swap: 'বদল', evaluate: 'মূল্যায়ন', newGameShort: 'নতুন খেলা', modesMenu: 'মোড', checkUpdate: 'আপডেট যাচাই ও ইনস্টল', updates: 'ইনস্টল করা অ্যাপ "আপডেট যাচাই ও ইনস্টল" চাপা পর্যন্ত বর্তমান সংস্করণে থাকে।', browserUpdates: 'ব্রাউজারে রিলোড করলে নতুন সংস্করণ স্বয়ংক্রিয়ভাবে যাচাই হয়।', downloadHelp: 'অফলাইনে খেলতে একটি স্বয়ংসম্পূর্ণ HTML ফাইল সংরক্ষণ করুন।', fixedVersion: 'এই অফলাইন HTML ফাইলটি সংরক্ষিত সংস্করণেই স্থির থাকে।' },
-  id: { appTitle: 'Shogi', autoLang: 'Otomatis', share: 'Bagikan', shareNative: 'Bagikan…', shareCopied: 'Disalin!', shareAppText: 'Shogi luring dengan AI 6 level, studi, dan P2P.', copyFallbackLabel: 'Pilih & salin:', errorNotice: 'Terjadi kesalahan tak terduga. Atur ulang atau muat ulang.', errorReset: 'Atur ulang', errorReload: 'Muat ulang', help: 'Bantuan', close: 'Tutup', undo: 'Urungkan', redo: 'Maju', swap: 'Tukar', evaluate: 'Evaluasi', newGameShort: 'Baru', modesMenu: 'Mode', checkUpdate: 'Periksa & pasang pembaruan', updates: 'Aplikasi terpasang tetap pada versi ini hingga Anda menekan "Periksa & pasang pembaruan".', browserUpdates: 'Di peramban, muat ulang otomatis memeriksa versi baru.', downloadHelp: 'Simpan satu berkas HTML mandiri (Ctrl+S / ⌘S) untuk bermain luring.', fixedVersion: 'Berkas HTML luring ini tetap pada versi yang disimpan.' },
-  vi: { appTitle: 'Cờ Shogi', autoLang: 'Tự động', share: 'Chia sẻ', shareNative: 'Chia sẻ…', shareCopied: 'Đã sao chép!', shareAppText: 'Cờ Shogi ngoại tuyến với AI 6 cấp độ, nghiên cứu & P2P.', copyFallbackLabel: 'Chọn & sao chép:', errorNotice: 'Đã xảy ra lỗi không mong muốn. Bạn có thể đặt lại hoặc tải lại.', errorReset: 'Đặt lại', errorReload: 'Tải lại', help: 'Trợ giúp', close: 'Đóng', undo: 'Đi lại', redo: 'Đi tiếp', swap: 'Đổi bên', evaluate: 'Đánh giá', newGameShort: 'Ván mới', modesMenu: 'Chế độ', checkUpdate: 'Kiểm tra & cài cập nhật', updates: 'Ứng dụng đã cài giữ nguyên phiên bản đến khi bạn chọn "Kiểm tra & cài cập nhật".', browserUpdates: 'Trong trình duyệt, tải lại sẽ tự động kiểm tra bản mới.', downloadHelp: 'Lưu một tệp HTML độc lập (Ctrl+S / ⌘S) để chơi ngoại tuyến.', fixedVersion: 'Tệp HTML ngoại tuyến này cố định ở phiên bản đã lưu.' },
-  th: { appTitle: 'โชงิ', autoLang: 'อัตโนมัติ', share: 'แชร์', shareNative: 'แชร์…', shareCopied: 'คัดลอกแล้ว!', shareAppText: 'โชงิออฟไลน์พร้อม AI 6 ระดับและโหมด P2P', copyFallbackLabel: 'เลือกแล้วคัดลอก:', errorNotice: 'เกิดข้อผิดพลาดที่ไม่คาดคิด คุณสามารถรีเซ็ตหรือโหลดใหม่ได้', errorReset: 'รีเซ็ต', errorReload: 'โหลดใหม่', help: 'ช่วยเหลือ', close: 'ปิด', undo: 'ย้อนกลับ', redo: 'เดินหน้า', swap: 'สลับฝั่ง', evaluate: 'ประเมิน', newGameShort: 'เกมใหม่', modesMenu: 'โหมด', checkUpdate: 'ตรวจสอบและติดตั้งอัปเดต', updates: 'แอปที่ติดตั้งจะคงรุ่นเดิมจนกว่าจะกด "ตรวจสอบและติดตั้งอัปเดต"', browserUpdates: 'ในเบราว์เซอร์ การรีเฟรชจะตรวจสอบรุ่นใหม่อัตโนมัติ', downloadHelp: 'บันทึกไฟล์ HTML เดี่ยว (Ctrl+S / ⌘S) เพื่อเล่นแบบออฟไลน์', fixedVersion: 'ไฟล์ HTML ออฟไลน์นี้จะคงรุ่นที่บันทึกไว้แม้เชื่อมต่ออินเทอร์เน็ต' }
+  ko: {
+    appTitle: '쇼기', autoLang: '자동', share: '공유', shareNative: '공유…', shareCopied: '복사되었습니다!', shareAppText: '6단계 AI와 츠메쇼기를 지원하는 오프라인 쇼기 웹 앱.', copyFallbackLabel: '선택하여 복사:', errorNotice: '예기치 않은 오류가 발생했습니다. 설정을 초기화하거나 새로고침하세요.', errorReset: '설정 초기화', errorReload: '새로고침', help: '도움말', close: '닫기', undo: '무르기', redo: '앞으로', swap: '선후 교대', evaluate: '평가', newGameShort: '새 대국', modesMenu: '모드', sente: '선후 ☗', gote: '후수 ☖',
+    level1: 'Lv.1 입문', level2: 'Lv.2 가벼운 대국', level3: 'Lv.3 중급', level4: 'Lv.4 동호회', level5: 'Lv.5 강호', level6: 'Lv.6 숙련',
+    studyStep: '{cur}/{total}수', studyMoveCount: '총 {n}수', studyGuess: '다음 한 수', studyHint: '💡 힌트', studyGuessStats: '순수 적중률: {rate} ({pure}/{total}) · 힌트: {hints}회',
+    helpLevels: '<strong>6단계 순수 JS 보정 엔진:</strong> Lv.1–Lv.6는 순수 JS 반복 심화 PVS, Zobrist 치환표, 정지 탐색 및 모찌고마·울타리 평가를 사용합니다(탐색 깊이 2–4수, 1,600–45,000노드 예산; 평가는 최대 240,000노드). Lv.3–6는 1수 외통수를 놓치지 않으며 Lv.4–6는 결정론적입니다. 실제 기력은 국면 복잡도, 탐색 예산 및 기기 성능에 따라 달라집니다.',
+    checkUpdate: '업데이트 확인 및 설치', updates: '설치된 앱은 "업데이트 확인 및 설치"를 누를 때까지 현재 버전을 유지합니다.', browserUpdates: '브라우저 탭에서는 새로고침 시 최신 버전을 자동 확인합니다.', downloadHelp: '단일 오프라인 HTML 파일을 저장해 오프라인에서 대국하세요.', fixedVersion: '이 오프라인 HTML 파일은 저장된 버전으로 고정되며 온라인에서도 자동 업데이트되지 않습니다.'
+  },
+  es: {
+    appTitle: 'Shogi', autoLang: 'Auto', share: 'Compartir', shareNative: 'Compartir…', shareCopied: '¡Copiado!', shareAppText: 'Shogi sin conexión con IA de 6 niveles, estudios y P2P.', copyFallbackLabel: 'Selecciona y copia:', errorNotice: 'Ocurrió un error inesperado. Puedes restablecer o recargar.', errorReset: 'Restablecer', errorReload: 'Recargar', help: 'Ayuda', close: 'Cerrar', undo: 'Deshacer', redo: 'Avanzar', swap: 'Cambiar', evaluate: 'Evaluar', newGameShort: 'Nueva', modesMenu: 'Modos',
+    level1: 'Lv.1 Principiante', level2: 'Lv.2 Informal', level3: 'Lv.3 Intermedio', level4: 'Lv.4 Club', level5: 'Lv.5 Fuerte', level6: 'Lv.6 Experto',
+    studyStep: 'Jugada {cur}/{total}', studyMoveCount: '{n} jugadas', studyGuess: 'Adivinar', studyHint: '💡 Pista', studyGuessStats: 'Precisión pura: {rate} ({pure}/{total}) · Pistas: {hints}',
+    helpLevels: '<strong>6 niveles calibrados en JS puro:</strong> Lv.1–Lv.6 usan búsqueda PVS iterativa en JS puro con tabla Zobrist, quiescence y evaluación de mano/castillo (profundidad 2–4, presupuesto de 1.6k–45k nodos; evaluación hasta 240k nodos). Lv.3–6 no fallan mate en 1; Lv.4–6 son deterministas. La fuerza real varía según la posición, el presupuesto y el dispositivo.',
+    checkUpdate: 'Buscar e instalar actualización', updates: 'Las apps instaladas conservan su versión hasta pulsar "Buscar e instalar actualización".', browserUpdates: 'En una pestaña del navegador, recargar comprueba nuevas versiones.', downloadHelp: 'Guarda un archivo HTML autónomo (Ctrl+S / ⌘S) para jugar sin conexión.', fixedVersion: 'Este archivo HTML sin conexión queda fijo en su versión guardada.'
+  },
+  pt: {
+    appTitle: 'Shogi', autoLang: 'Auto', share: 'Partilhar', shareNative: 'Partilhar…', shareCopied: 'Copiado!', shareAppText: 'Shogi offline com IA de 6 níveis, estudos e P2P.', copyFallbackLabel: 'Selecione e copie:', errorNotice: 'Ocorreu um erro inesperado. Pode repor ou recarregar.', errorReset: 'Repor definições', errorReload: 'Recarregar', help: 'Ajuda', close: 'Fechar', undo: 'Desfazer', redo: 'Avançar', swap: 'Trocar', evaluate: 'Avaliar', newGameShort: 'Novo jogo', modesMenu: 'Modos',
+    level1: 'Lv.1 Iniciante', level2: 'Lv.2 Casual', level3: 'Lv.3 Intermediário', level4: 'Lv.4 Clube', level5: 'Lv.5 Forte', level6: 'Lv.6 Avançado',
+    studyStep: 'Lance {cur}/{total}', studyMoveCount: '{n} lances', studyGuess: 'Adivinhar', studyHint: '💡 Dica', studyGuessStats: 'Precisão pura: {rate} ({pure}/{total}) · Dicas: {hints}',
+    helpLevels: '<strong>6 níveis calibrados em JS puro:</strong> Lv.1–Lv.6 usam busca PVS iterativa em JS puro com tabela Zobrist, quiescência e avaliação de mão/castelo (profundidade 2–4, orçamento de 1,6k–45k nós; avaliação até 240k nós). Lv.3–6 não perdem mate em 1; Lv.4–6 são determinísticos. A força real varia conforme a posição, o orçamento e o dispositivo.',
+    checkUpdate: 'Verificar e instalar atualização', updates: 'Apps instalados mantêm a versão até clicar em "Verificar e instalar atualização".', browserUpdates: 'No navegador, atualizar a página verifica novas versões automaticamente.', downloadHelp: 'Salve um arquivo HTML único (Ctrl+S / ⌘S) para jogar offline.', fixedVersion: 'Este arquivo HTML offline permanece fixo na versão salva.'
+  },
+  fr: {
+    appTitle: 'Shogi', autoLang: 'Auto', share: 'Partager', shareNative: 'Partager…', shareCopied: 'Copié !', shareAppText: 'Shogi hors ligne avec IA 6 niveaux, études et P2P.', copyFallbackLabel: 'Sélectionnez et copiez :', errorNotice: 'Une erreur inattendue est survenue. Réinitialisez ou rechargez.', errorReset: 'Réinitialiser', errorReload: 'Recharger', help: 'Aide', close: 'Fermer', undo: 'Annuler', redo: 'Avancer', swap: 'Inverser', evaluate: 'Évaluer', newGameShort: 'Nouvelle', modesMenu: 'Modes',
+    level1: 'Lv.1 Débutant', level2: 'Lv.2 Détente', level3: 'Lv.3 Intermédiaire', level4: 'Lv.4 Club', level5: 'Lv.5 Fort', level6: 'Lv.6 Expert',
+    studyStep: 'Coup {cur}/{total}', studyMoveCount: '{n} coups', studyGuess: 'Deviner', studyHint: '💡 Indice', studyGuessStats: 'Précision pure : {rate} ({pure}/{total}) · Indices : {hints}',
+    helpLevels: '<strong>6 niveaux calibrés en JS pur :</strong> Lv.1–Lv.6 utilisent une recherche PVS itérative en JS pur avec table Zobrist, quiescence et évaluation de réserve/château (profondeur 2–4, budget de 1,6k–45k nœuds ; évaluation jusqu’à 240k nœuds). Lv.3–6 voient tout mat en 1 ; Lv.4–6 sont déterministes. La force réelle varie selon la position, le budget et l’appareil.',
+    checkUpdate: 'Vérifier et installer', updates: 'Les applications installées restent sur leur version jusqu’à « Vérifier et installer ».', browserUpdates: 'Dans le navigateur, actualiser vérifie automatiquement les nouvelles versions.', downloadHelp: 'Enregistrez un fichier HTML autonome (Ctrl+S / ⌘S) pour jouer hors ligne.', fixedVersion: 'Ce fichier HTML hors ligne reste figé à sa version enregistrée.'
+  },
+  de: {
+    appTitle: 'Shogi', autoLang: 'Auto', share: 'Teilen', shareNative: 'Teilen…', shareCopied: 'Kopiert!', shareAppText: 'Offline-Shogi mit 6-stufiger KI, Studien und P2P.', copyFallbackLabel: 'Auswählen & kopieren:', errorNotice: 'Ein unerwarteter Fehler ist aufgetreten. Zurücksetzen oder neu laden.', errorReset: 'Zurücksetzen', errorReload: 'Neu laden', help: 'Hilfe', close: 'Schließen', undo: 'Zurück', redo: 'Vorwärts', swap: 'Wechseln', evaluate: 'Bewerten', newGameShort: 'Neu', modesMenu: 'Modi',
+    level1: 'Lv.1 Einsteiger', level2: 'Lv.2 Locker', level3: 'Lv.3 Mittelstufe', level4: 'Lv.4 Verein', level5: 'Lv.5 Stark', level6: 'Lv.6 Experte',
+    studyStep: 'Zug {cur}/{total}', studyMoveCount: '{n} Züge', studyGuess: 'Raten', studyHint: '💡 Tipp', studyGuessStats: 'Reine Quote: {rate} ({pure}/{total}) · Tipps: {hints}',
+    helpLevels: '<strong>6 kalibrierte Rein-JS-Stufen:</strong> Lv.1–Lv.6 nutzen iterative PVS-Suche in reinem JS mit Zobrist-TT, Ruhesuche und Hand-/Burgbewertung (Tiefe 2–4, Budget 1,6k–45k Knoten; Bewertung bis 240k Knoten). Lv.3–6 übersehen kein Matt in 1; Lv.4–6 sind deterministisch. Die reale Spielstärke hängt von Stellung, Suchbudget und Gerät ab.',
+    checkUpdate: 'Update prüfen & installieren', updates: 'Installierte Apps bleiben auf ihrer Version bis zu „Update prüfen & installieren“.', browserUpdates: 'Im Browser prüft Neuladen automatisch auf neuere Versionen.', downloadHelp: 'Speichern Sie eine eigenständige HTML-Datei (Strg+S / ⌘S) für Offline-Spiele.', fixedVersion: 'Diese eigenständige HTML-Datei bleibt auf ihrer gespeicherten Version.'
+  },
+  it: {
+    appTitle: 'Shogi', autoLang: 'Auto', share: 'Condividi', shareNative: 'Condividi…', shareCopied: 'Copiato!', shareAppText: 'Shogi offline con IA a 6 livelli, studi e P2P.', copyFallbackLabel: 'Seleziona e copia:', errorNotice: 'Errore imprevisto. Puoi ripristinare o ricaricare.', errorReset: 'Ripristina', errorReload: 'Ricarica', help: 'Guida', close: 'Chiudi', undo: 'Annulla', redo: 'Avanti', swap: 'Scambia', evaluate: 'Valuta', newGameShort: 'Nuova', modesMenu: 'Modi',
+    level1: 'Lv.1 Principiante', level2: 'Lv.2 Amichevole', level3: 'Lv.3 Intermedio', level4: 'Lv.4 Circolo', level5: 'Lv.5 Forte', level6: 'Lv.6 Esperto',
+    studyStep: 'Mossa {cur}/{total}', studyMoveCount: '{n} mosse', studyGuess: 'Indovina', studyHint: '💡 Aiuto', studyGuessStats: 'Precisione pura: {rate} ({pure}/{total}) · Aiuti: {hints}',
+    helpLevels: '<strong>6 livelli calibrati in JS puro:</strong> Lv.1–Lv.6 usano ricerca PVS iterativa in JS puro con tabella Zobrist, quiescenza e valutazione mano/castello (profondità 2–4, budget 1,6k–45k nodi; valutazione fino a 240k nodi). Lv.3–6 non perdono matti in 1; Lv.4–6 sono deterministici. La forza reale varia con posizione, budget e dispositivo.',
+    checkUpdate: 'Controlla e installa', updates: 'Le app installate restano sulla versione attuale finché non premi "Controlla e installa".', browserUpdates: 'Nel browser, ricaricare controlla automaticamente gli aggiornamenti.', downloadHelp: 'Salva un singolo file HTML (Ctrl+S / ⌘S) per giocare offline.', fixedVersion: 'Questo file HTML offline rimane fisso alla versione salvata.'
+  },
+  ru: {
+    appTitle: 'Сёги', autoLang: 'Авто', share: 'Поделиться', shareNative: 'Поделиться…', shareCopied: 'Скопировано!', shareAppText: 'Офлайн-сёги с ИИ 6 уровней, задачами цумэ и P2P.', copyFallbackLabel: 'Выделите и скопируйте:', errorNotice: 'Произошла непредвиденная ошибка. Сбросьте настройки или перезагрузите.', errorReset: 'Сбросить', errorReload: 'Перезагрузить', help: 'Справка', close: 'Закрыть', undo: 'Назад', redo: 'Вперёд', swap: 'Смена', evaluate: 'Оценка', newGameShort: 'Новая', modesMenu: 'Режимы',
+    level1: 'Lv.1 Новичок', level2: 'Lv.2 Любитель', level3: 'Lv.3 Средний', level4: 'Lv.4 Клубный', level5: 'Lv.5 Сильный', level6: 'Lv.6 Эксперт',
+    studyStep: 'Ход {cur}/{total}', studyMoveCount: '{n} ходов', studyGuess: 'Угадать', studyHint: '💡 Подсказка', studyGuessStats: 'Чистая точность: {rate} ({pure}/{total}) · Подсказки: {hints}',
+    helpLevels: '<strong>6 калиброванных уровней на чистом JS:</strong> Lv.1–Lv.6 используют итеративный поиск PVS на чистом JS с таблицей Zobrist, форсированным перебором и оценкой руки/крепости (глубина 2–4, бюджет 1,6k–45k узлов; оценка до 240k узлов). Lv.3–6 не пропускают мат в 1 ход; Lv.4–6 детерминированы. Реальная сила зависит от позиции, бюджета и устройства.',
+    checkUpdate: 'Проверить и установить', updates: 'Установленные приложения сохраняют версию до нажатия «Проверить и установить».', browserUpdates: 'В браузере обновление страницы автоматически проверяет новую версию.', downloadHelp: 'Сохраните автономный HTML-файл (Ctrl+S / ⌘S) для игры офлайн.', fixedVersion: 'Этот автономный HTML-файл зафиксирован на сохранённой версии.'
+  },
+  tr: {
+    appTitle: 'Şogi', autoLang: 'Oto', share: 'Paylaş', shareNative: 'Paylaş…', shareCopied: 'Kopyalandı!', shareAppText: '6 seviyeli yapay zekâ ve P2P özellikli çevrimdışı Şogi.', copyFallbackLabel: 'Seç ve kopyala:', errorNotice: 'Beklenmeyen bir hata oluştu. Ayarları sıfırlayabilir veya yenileyebilirsiniz.', errorReset: 'Sıfırla', errorReload: 'Yenile', help: 'Yardım', close: 'Kapat', undo: 'Geri Al', redo: 'İleri', swap: 'Değiş', evaluate: 'Değerlendir', newGameShort: 'Yeni', modesMenu: 'Modlar',
+    level1: 'Lv.1 Başlangıç', level2: 'Lv.2 Rahat', level3: 'Lv.3 Orta', level4: 'Lv.4 Kulüp', level5: 'Lv.5 Güçlü', level6: 'Lv.6 Uzman',
+    studyStep: 'Hamle {cur}/{total}', studyMoveCount: '{n} hamle', studyGuess: 'Tahmin', studyHint: '💡 İpucu', studyGuessStats: 'Saf isabet: {rate} ({pure}/{total}) · İpucu: {hints}',
+    helpLevels: '<strong>6 Kalibreli Saf JS Seviyesi:</strong> Lv.1–Lv.6; Zobrist TT, sakin arama ve el/kale değerlendirmeli saf JS yinelemeli PVS kullanır (derinlik 2–4, 1,6k–45k düğüm bütçesi; değerlendirme 240k düğüme kadar). Lv.3–6 tek hamlede matı kaçırmaz; Lv.4–6 deterministiktir. Gerçek güç konuma, bütçeye ve cihaz hızına göre değişir.',
+    checkUpdate: 'Güncellemeyi denetle ve yükle', updates: 'Yüklü uygulamalar "Güncellemeyi denetle ve yükle" tıklanana kadar mevcut sürümde kalır.', browserUpdates: 'Tarayıcıda yenilemek yeni sürümleri otomatik denetler.', downloadHelp: 'Çevrimdışı oynamak için tek bir HTML dosyası kaydedin (Ctrl+S / ⌘S).', fixedVersion: 'Bu çevrimdışı HTML dosyası kaydedilen sürümde sabit kalır.'
+  },
+  ar: {
+    appTitle: 'شوغي', autoLang: 'تلقائي', share: 'مشاركة', shareNative: 'مشاركة…', shareCopied: 'تم النسخ!', shareAppText: 'شوغي دون اتصال مع ذكاء اصطناعي من 6 مستويات ولعب P2P.', copyFallbackLabel: 'حدد وانسخ:', errorNotice: 'حدث خطأ غير متوقع. يمكنك إعادة ضبط الإعدادات أو إعادة التحميل.', errorReset: 'إعادة الضبط', errorReload: 'إعادة التحميل', help: 'مساعدة', close: 'إغلاق', undo: 'تراجع', redo: 'تقدم', swap: 'تبديل', evaluate: 'تقييم', newGameShort: 'جديد', modesMenu: 'الأوضاع',
+    level1: 'Lv.1 مبتدئ', level2: 'Lv.2 هادئ', level3: 'Lv.3 متوسط', level4: 'Lv.4 نادٍ', level5: 'Lv.5 قوي', level6: 'Lv.6 خبير',
+    studyStep: 'نقلة {cur}/{total}', studyMoveCount: '{n} نقلة', studyGuess: 'تخمين', studyHint: '💡 تلميح', studyGuessStats: 'الدقة الخالصة: {rate} ({pure}/{total}) · التلميحات: {hints}',
+    helpLevels: '<strong>6 مستويات معايرة بـ JS الخالص:</strong> تستخدم Lv.1–Lv.6 بحث PVS التكراري بـ JS الخالص مع جدول Zobrist والبحث الهادئ وتقييم القطع باليد والقلعة (عمق 2–4، ميزانية 1.6k–45k عقدة؛ التقييم حتى 240k عقدة). لا يفوت Lv.3–6 كش مات في نقلة واحدة؛ وLv.4–6 حتمية. تتفاوت القوة الفعلية حسب تعقيد الموقف والميزانية وسرعة الجهاز.',
+    checkUpdate: 'التحقق والتثبيت', updates: 'تبقى التطبيقات المثبتة على إصدارها حتى النقر على "التحقق والتثبيت".', browserUpdates: 'في المتصفح، يقوم التحديث تلقائياً بالتحقق من الإصدارات الجديدة.', downloadHelp: 'احفظ ملف HTML مستقلاً للعب دون اتصال.', fixedVersion: 'يبقى ملف HTML هذا ثابتاً على الإصدار المحفوظ حتى عند الاتصال.'
+  },
+  hi: {
+    appTitle: 'शोगी', autoLang: 'स्वतः', share: 'साझा करें', shareNative: 'साझा करें…', shareCopied: 'कॉपी हो गया!', shareAppText: '6-स्तरीय AI और P2P के साथ ऑफ़लाइन शोगी।', copyFallbackLabel: 'चुनें और कॉपी करें:', errorNotice: 'एक अप्रत्याशित त्रुटि हुई। आप सेटिंग रीसेट या रीलोड कर सकते हैं।', errorReset: 'सेटिंग रीसेट करें', errorReload: 'रीलोड करें', help: 'सहायता', close: 'बंद करें', undo: 'पूर्ववत', redo: 'आगे', swap: 'बदलें', evaluate: 'मूल्यांकन', newGameShort: 'नया खेल', modesMenu: 'मोड',
+    level1: 'Lv.1 शुरुआती', level2: 'Lv.2 सहज', level3: 'Lv.3 मध्यम', level4: 'Lv.4 क्लब', level5: 'Lv.5 मज़बूत', level6: 'Lv.6 विशेषज्ञ',
+    studyStep: 'चाल {cur}/{total}', studyMoveCount: '{n} चालें', studyGuess: 'अनुमान', studyHint: '💡 संकेत', studyGuessStats: 'शुद्ध सटीकता: {rate} ({pure}/{total}) · संकेत: {hints}',
+    helpLevels: '<strong>6 कैलिब्रेटेड शुद्ध-JS स्तर:</strong> Lv.1–Lv.6 में Zobrist TT, क्विसेंस खोज और कोमादाई/किला मूल्यांकन के साथ शुद्ध-JS इटरेटिव PVS का उपयोग होता है (गहराई 2–4, 1.6k–45k नोड बजट; मूल्यांकन 240k नोड तक)। Lv.3–6 एक चाल में शह-मात नहीं चूकते; Lv.4–6 पूर्णतः नियतात्मक हैं। वास्तविक क्षमता स्थिति की जटिलता, खोज बजट और डिवाइस गति पर निर्भर करती है।',
+    checkUpdate: 'अपडेट जांचें और इंस्टॉल करें', updates: 'इंस्टॉल किए गए ऐप "अपडेट जांचें और इंस्टॉल करें" दबाने तक वर्तमान संस्करण पर रहते हैं।', browserUpdates: 'ब्राउज़र में रीलोड करने पर नए संस्करण स्वतः जांचे जाते हैं।', downloadHelp: 'ऑफ़लाइन खेलने के लिए एकल HTML फ़ाइल सहेजें।', fixedVersion: 'यह ऑफ़लाइन HTML फ़ाइल अपने सहेजे गए संस्करण पर स्थिर रहती है।'
+  },
+  bn: {
+    appTitle: 'শোগি', autoLang: 'স্বয়ংক্রিয়', share: 'শেয়ার', shareNative: 'শেয়ার…', shareCopied: 'কপি হয়েছে!', shareAppText: '৬-স্তরের AI ও P2P সহ অফলাইন শোগি।', copyFallbackLabel: 'নির্বাচন করে কপি করুন:', errorNotice: 'একটি অপ্রত্যাশিত ত্রুটি ঘটেছে। সেটিংস রিসেট বা রিলোড করুন।', errorReset: 'রিসেট', errorReload: 'রিলোড', help: 'সাহায্য', close: 'বন্ধ', undo: 'পূর্বাবস্থা', redo: 'এগিয়ে', swap: 'বদল', evaluate: 'মূল্যায়ন', newGameShort: 'নতুন খেলা', modesMenu: 'মোড',
+    level1: 'Lv.1 শিক্ষানবিশ', level2: 'Lv.2 সহজ', level3: 'Lv.3 মধ্যম', level4: 'Lv.4 ক্লাব', level5: 'Lv.5 শক্তিশালী', level6: 'Lv.6 দক্ষ',
+    studyStep: 'চাল {cur}/{total}', studyMoveCount: '{n} চাল', studyGuess: 'অনুমান', studyHint: '💡 ইঙ্গিত', studyGuessStats: 'বিশুদ্ধ সঠিকতা: {rate} ({pure}/{total}) · ইঙ্গিত: {hints}',
+    helpLevels: '<strong>৬টি ক্যালিব্রেটেড পিওর-JS স্তর:</strong> Lv.1–Lv.6 Zobrist TT, কুইসেন্স সার্চ ও কোমাদাই/দুর্গ মূল্যায়নসহ পিওর-JS ইটারেটিভ PVS ব্যবহার করে (গভীরতা ২–৪, ১.৬k–৪৫k নোড বাজেট; মূল্যায়নে সর্বোচ্চ ২৪০k নোড)। Lv.3–6 এক চালে কিস্তিমাত মিস করে না; Lv.4–6 সম্পূর্ণ নির্ধারিত। প্রকৃত শক্তি অবস্থান, সার্চ বাজেট ও ডিভাইসের গতির ওপর নির্ভর করে।',
+    checkUpdate: 'আপডেট যাচাই ও ইনস্টল', updates: 'ইনস্টল করা অ্যাপ "আপডেট যাচাই ও ইনস্টল" চাপা পর্যন্ত বর্তমান সংস্করণে থাকে।', browserUpdates: 'ব্রাউজারে রিলোড করলে নতুন সংস্করণ স্বয়ংক্রিয়ভাবে যাচাই হয়।', downloadHelp: 'অফলাইনে খেলতে একটি স্বয়ংসম্পূর্ণ HTML ফাইল সংরক্ষণ করুন।', fixedVersion: 'এই অফলাইন HTML ফাইলটি সংরক্ষিত সংস্করণেই স্থির থাকে।'
+  },
+  id: {
+    appTitle: 'Shogi', autoLang: 'Otomatis', share: 'Bagikan', shareNative: 'Bagikan…', shareCopied: 'Disalin!', shareAppText: 'Shogi luring dengan AI 6 level, studi, dan P2P.', copyFallbackLabel: 'Pilih & salin:', errorNotice: 'Terjadi kesalahan tak terduga. Atur ulang atau muat ulang.', errorReset: 'Atur ulang', errorReload: 'Muat ulang', help: 'Bantuan', close: 'Tutup', undo: 'Urungkan', redo: 'Maju', swap: 'Tukar', evaluate: 'Evaluasi', newGameShort: 'Baru', modesMenu: 'Mode',
+    level1: 'Lv.1 Pemula', level2: 'Lv.2 Santai', level3: 'Lv.3 Menengah', level4: 'Lv.4 Klub', level5: 'Lv.5 Kuat', level6: 'Lv.6 Mahir',
+    studyStep: 'Langkah {cur}/{total}', studyMoveCount: '{n} langkah', studyGuess: 'Tebak', studyHint: '💡 Petunjuk', studyGuessStats: 'Akurasi murni: {rate} ({pure}/{total}) · Petunjuk: {hints}',
+    helpLevels: '<strong>6 Level Pure-JS Terkalibrasi:</strong> Lv.1–Lv.6 memakai PVS iteratif pure-JS dengan tabel Zobrist, quiescence search, dan evaluasi tangan/benteng (kedalaman 2–4, anggaran 1,6k–45k node; evaluasi hingga 240k node). Lv.3–6 tidak melewatkan skakmat 1 langkah; Lv.4–6 deterministik. Kekuatan nyata bergantung pada kompleksitas posisi, anggaran, dan perangkat.',
+    checkUpdate: 'Periksa & pasang pembaruan', updates: 'Aplikasi terpasang tetap pada versi ini hingga Anda menekan "Periksa & pasang pembaruan".', browserUpdates: 'Di peramban, muat ulang otomatis memeriksa versi baru.', downloadHelp: 'Simpan satu berkas HTML mandiri (Ctrl+S / ⌘S) untuk bermain luring.', fixedVersion: 'Berkas HTML luring ini tetap pada versi yang disimpan.'
+  },
+  vi: {
+    appTitle: 'Cờ Shogi', autoLang: 'Tự động', share: 'Chia sẻ', shareNative: 'Chia sẻ…', shareCopied: 'Đã sao chép!', shareAppText: 'Cờ Shogi ngoại tuyến với AI 6 cấp độ, nghiên cứu & P2P.', copyFallbackLabel: 'Chọn & sao chép:', errorNotice: 'Đã xảy ra lỗi không mong muốn. Bạn có thể đặt lại hoặc tải lại.', errorReset: 'Đặt lại', errorReload: 'Tải lại', help: 'Trợ giúp', close: 'Đóng', undo: 'Đi lại', redo: 'Đi tiếp', swap: 'Đổi bên', evaluate: 'Đánh giá', newGameShort: 'Ván mới', modesMenu: 'Chế độ',
+    level1: 'Lv.1 Nhập môn', level2: 'Lv.2 Thư giãn', level3: 'Lv.3 Trung cấp', level4: 'Lv.4 Câu lạc bộ', level5: 'Lv.5 Mạnh', level6: 'Lv.6 Chuyên sâu',
+    studyStep: 'Nước {cur}/{total}', studyMoveCount: '{n} nước', studyGuess: 'Đoán nước', studyHint: '💡 Gợi ý', studyGuessStats: 'Độ chuẩn thuần: {rate} ({pure}/{total}) · Gợi ý: {hints}',
+    helpLevels: '<strong>6 cấp độ Pure-JS hiệu chỉnh:</strong> Lv.1–Lv.6 dùng tìm kiếm PVS lặp pure-JS với bảng Zobrist, quiescence và đánh giá quân cầm tay/thành (độ sâu 2–4, ngân sách 1,6k–45k nút; đánh giá tới 240k nút). Lv.3–6 không bỏ sót chiếu hết 1 nước; Lv.4–6 tất định. Sức cờ thực tế phụ thuộc thế cờ, ngân sách và thiết bị.',
+    checkUpdate: 'Kiểm tra & cài cập nhật', updates: 'Ứng dụng đã cài giữ nguyên phiên bản đến khi bạn chọn "Kiểm tra & cài cập nhật".', browserUpdates: 'Trong trình duyệt, tải lại sẽ tự động kiểm tra bản mới.', downloadHelp: 'Lưu một tệp HTML độc lập (Ctrl+S / ⌘S) để chơi ngoại tuyến.', fixedVersion: 'Tệp HTML ngoại tuyến này cố định ở phiên bản đã lưu.'
+  },
+  th: {
+    appTitle: 'โชงิ', autoLang: 'อัตโนมัติ', share: 'แชร์', shareNative: 'แชร์…', shareCopied: 'คัดลอกแล้ว!', shareAppText: 'โชงิออฟไลน์พร้อม AI 6 ระดับและโหมด P2P', copyFallbackLabel: 'เลือกแล้วคัดลอก:', errorNotice: 'เกิดข้อผิดพลาดที่ไม่คาดคิด คุณสามารถรีเซ็ตหรือโหลดใหม่ได้', errorReset: 'รีเซ็ต', errorReload: 'โหลดใหม่', help: 'ช่วยเหลือ', close: 'ปิด', undo: 'ย้อนกลับ', redo: 'เดินหน้า', swap: 'สลับฝั่ง', evaluate: 'ประเมิน', newGameShort: 'เกมใหม่', modesMenu: 'โหมด',
+    level1: 'Lv.1 มือใหม่', level2: 'Lv.2 สบายๆ', level3: 'Lv.3 ระดับกลาง', level4: 'Lv.4 สโมสร', level5: 'Lv.5 แข็งแกร่ง', level6: 'Lv.6 เชี่ยวชาญ',
+    studyStep: 'ตาที่ {cur}/{total}', studyMoveCount: '{n} ตา', studyGuess: 'ทายตาเดิน', studyHint: '💡 คำใบ้', studyGuessStats: 'แม่นยำล้วน: {rate} ({pure}/{total}) · คำใบ้: {hints}',
+    helpLevels: '<strong>6 ระดับ Pure-JS ที่ปรับเทียบแล้ว:</strong> Lv.1–Lv.6 ใช้การค้นหา PVS แบบ pure-JS พร้อมตาราง Zobrist, Quiescence และประเมินหมากในมือ/ป้อม (ลึก 2–4 ชั้น งบ 1.6k–45k โหนด; ประเมินสูงสุด 240k โหนด) Lv.3–6 ไม่พลาดรุกจนใน 1 ตา และ Lv.4–6 แน่นอนตายตัว ฝีมือจริงขึ้นกับความซับซ้อนของกระดาน งบการค้นหา และความเร็วเครื่อง',
+    checkUpdate: 'ตรวจสอบและติดตั้งอัปเดต', updates: 'แอปที่ติดตั้งจะคงรุ่นเดิมจนกว่าจะกด "ตรวจสอบและติดตั้งอัปเดต"', browserUpdates: 'ในเบราว์เซอร์ การรีเฟรชจะตรวจสอบรุ่นใหม่อัตโนมัติ', downloadHelp: 'บันทึกไฟล์ HTML เดี่ยว (Ctrl+S / ⌘S) เพื่อเล่นแบบออฟไลน์', fixedVersion: 'ไฟล์ HTML ออฟไลน์นี้จะคงรุ่นที่บันทึกไว้แม้เชื่อมต่ออินเทอร์เน็ต'
+  }
 };
 
 for (const [code, overrides] of Object.entries(EXTRA_LANGS)) {
@@ -2179,7 +2291,7 @@ const ShogiConfig = {
   shortUrlLabel: 'peterkuo.github.io/shogi',
   downloadPrefix: 'shogi',
   levels: [1, 2, 3, 4, 5, 6],
-  defaultLevel: 3
+  defaultLevel: 2
 };
 </script>
 <script>
@@ -3962,9 +4074,9 @@ const ShogiAI = (() => {
     return best;
   }
 
-  function chooseMove(state, level = 3, opts = null) {
+  function chooseMove(state, level = 2, opts = null) {
     if (state.winner) return null;
-    const lv = Math.max(1, Math.min(6, Number(level) || 3));
+    const lv = Math.max(1, Math.min(6, Number(level) || 2));
     const cfg = LEVELS[lv];
     const rng = (opts && typeof opts.rng === 'function') ? opts.rng : Math.random;
     const legal = E.generateLegalMoves(state);
@@ -4015,7 +4127,7 @@ const ShogiAI = (() => {
     return chosen;
   }
 
-  function chooseMoveAsync(state, level = 3, opts = null) {
+  function chooseMoveAsync(state, level = 2, opts = null) {
     return new Promise(resolve => {
       setTimeout(() => resolve(chooseMove(state, level, opts)), 0);
     });
@@ -4172,14 +4284,37 @@ const ShogiClassics = (() => {
       moves: ['7g7f', '3c3d', '7f7e', '8c8d', '8i7g', '8d8e', '7g6e', '8e8f', '8g8f', '8b8f', '6e5c+', '6a5b', '8h2b+', '3a2b', '5c6c']
     },
     {
-      id: 'habu-52-silver',
+      id: 'habu-kato-1989',
       cat: 'master',
       year: '1989',
-      title: { 'zh-TW': '名手賞析：▲5二銀（羽生流妙手型）', 'zh-CN': '名手赏析：▲5二银（羽生流妙手型）', ja: '妙手鑑賞：▲5二銀型', en: 'Master Motif: The 5-2 Silver Drop' },
-      players: { 'zh-TW': '羽生善治 名局構想', 'zh-CN': '羽生善治 名局构想', ja: '羽生善治流の決め手', en: 'Inspired by Yoshiharu Habu' },
-      desc: { 'zh-TW': '在對方玉側打入看似送吃的銀將（▲5二銀），鎖死退路並形成必殺圍網。', 'zh-CN': '在对方玉侧打入看似送吃的银将（▲5二银），锁死退路并形成必杀围网。', ja: '玉の横に銀を打ち込む鋭い寄せの手筋。', en: 'A devastating Silver drop beside the enemy King that seals escape squares and sets up mate.' },
-      sfen: '3g1k1nl/3r2g2/4ppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b S2G 1',
-      moves: ['S*5b', '4a3a', 'G*4b', '3a2b', 'G*1b']
+      title: {
+        'zh-TW': '1989 NHK盃名局：▲5二銀（羽生善治 vs 加藤一二三）',
+        'zh-CN': '1989 NHK杯名局：▲5二银（羽生善治 vs 加藤一二三）',
+        ja: '1989年 NHK杯 伝説の▲5二銀（羽生善治 vs 加藤一二三）',
+        en: '1989 NHK Cup: Habu vs Kato (The 5-2 Silver)'
+      },
+      players: {
+        'zh-TW': '先手 羽生善治 五段 vs 後手 加藤一二三 九段（67手完）',
+        'zh-CN': '先手 羽生善治 五段 vs 后手 加藤一二三 九段（67手完）',
+        ja: '先手 羽生善治五段 vs 後手 加藤一二三九段（67手で投了）',
+        en: 'Sente Y. Habu vs Gote H. Kato (67 moves, Resignation)'
+      },
+      desc: {
+        'zh-TW': '第38屆NHK盃八強賽（1989/1/9）。第61手羽生善治打入驚世妙手「▲5二銀」，第67手▲3二金後加藤九段見必殺而投了（完整原局 67 手）。',
+        'zh-CN': '第38届NHK杯八强赛（1989/1/9）。第61手羽生善治打出惊世妙手“▲5二银”，第67手▲3二金后加藤九段见必杀而投了（完整原局 67 手）。',
+        ja: '第38回NHK杯4回戦（1989年1月9日）。61手目に放たれた伝説の妙手▲5二銀打から、67手目▲3二金打で後手投了となった全棋譜。',
+        en: '38th NHK Cup Quarterfinal (1989-01-09). Full 67-move game featuring Habu\'s legendary 61.S*5b sacrifice; Kato resigned after 67.G*3b facing forced mate.'
+      },
+      sfen: INITIAL_SFEN,
+      moves: [
+        '7g7f', '8c8d', '2g2f', '8d8e', '2f2e', '4a3b', '8h7g', '3c3d', '7i8h', '2b7g+',
+        '8h7g', '3a2b', '6i7h', '2b3c', '3i3h', '7a6b', '3h2g', '7c7d', '2g2f', '1c1d',
+        '1g1f', '6b7c', '1f1e', '1d1e', '2f1e', '1a1e', '1i1e', 'P*1f', 'P*1h', '3c4d',
+        '2e2d', 'B*1i', '2h2g', '2c2d', '2g2d', 'S*2c', '2d2f', '4d3e', '2f5f', '5a4b',
+        '4i3i', 'P*2h', '5i4h', '3e2d', '5f1f', '2a3c', '2i1g', '7c6d', 'L*2g', '2d1e',
+        '1f1e', 'L*1d', 'P*2d', '1d1e', '2d2c+', '1e1g+', '1h1g', 'R*1h', '2c3b', '4b3b',
+        'S*5b', '3b4b', '5b6a', '2h2i+', 'P*2h', '2i3i', 'G*3b'
+      ]
     },
 
     // --- Tsume-Shogi Puzzles (詰將棋) ---
@@ -5885,7 +6020,7 @@ if (typeof module !== 'undefined' && module.exports) {
   const C = ShogiClassics;
   const CFG = typeof ShogiConfig !== 'undefined' ? ShogiConfig : {
     id: 'shogi', publicUrl: 'https://peterkuo.github.io/shogi/', shortUrlLabel: 'peterkuo.github.io/shogi',
-    downloadPrefix: 'shogi', levels: [1, 2, 3, 4, 5, 6], defaultLevel: 3
+    downloadPrefix: 'shogi', levels: [1, 2, 3, 4, 5, 6], defaultLevel: 2
   };
   const STORAGE_KEY = 'taione:' + CFG.id + ':v1';
   const SCHEMA_VERSION = 1;
@@ -5909,7 +6044,7 @@ if (typeof module !== 'undefined' && module.exports) {
   // App state
   let langPref = 'auto';
   let currentLang = 'en';
-  let level = CFG.defaultLevel || 3;
+  let level = CFG.defaultLevel || 2;
   let pieceStyle = 'kanji'; // 'kanji' | 'intl'
   let mode = 'ai'; // 'ai' | 'local' | 'online' | 'spectate' | 'study' | 'setup'
   let humanSide = 'b'; // 'b' (Sente) or 'w' (Gote)
@@ -5942,6 +6077,10 @@ if (typeof module !== 'undefined' && module.exports) {
   let studyReturnSnapshot = null;
   let studyAutoTimer = null;
   let studyGuessMode = false;
+  let evalWasActiveBeforeGuess = false;
+  let studyGuessHintLevel = 0; // 0: none, 1: origin ring, 2: full dashed arrow / drop target
+  let studyGuessHintUsedPly = false;
+  let studyGuessStats = { pure: 0, wrong: 0, hinted: 0, hints: 0 };
   let studyCategory = 'all';
 
   // Setup state
@@ -6378,6 +6517,10 @@ if (typeof module !== 'undefined' && module.exports) {
     const marker = svgEl('marker', { id: 'evalArrow', markerWidth: '6', markerHeight: '6', refX: '4.5', refY: '3', orient: 'auto' });
     marker.appendChild(svgEl('path', { d: 'M0,0 L6,3 L0,6 Z', fill: 'rgba(56, 87, 74, 0.85)' }));
     defs.appendChild(marker);
+    // Arrowhead marker for Study Guess 2-stage hint
+    const hintMarker = svgEl('marker', { id: 'hintArrow', markerWidth: '6', markerHeight: '6', refX: '4.5', refY: '3', orient: 'auto' });
+    hintMarker.appendChild(svgEl('path', { d: 'M0,0 L6,3 L0,6 Z', fill: 'rgba(180, 83, 9, 0.92)' }));
+    defs.appendChild(hintMarker);
     svg.appendChild(defs);
 
     // Outer wood slab
@@ -6559,8 +6702,8 @@ if (typeof module !== 'undefined' && module.exports) {
       svg.appendChild(hit);
     }
 
-    // Evaluation best move arrow or drop ring
-    if (evalActive && lastEval && lastEval.topMoves && lastEval.topMoves.length > 0 && mode !== 'setup') {
+    // Evaluation best move arrow or drop ring (hidden in Guess Mode to prevent spoilers)
+    if (evalActive && !(mode === 'study' && studyGuessMode) && lastEval && lastEval.topMoves && lastEval.topMoves.length > 0 && mode !== 'setup') {
       const bm = lastEval.topMoves[0].move;
       if (bm) {
         const toRC = sqToDisplayRC(bm.to);
@@ -6585,6 +6728,54 @@ if (typeof module !== 'undefined' && module.exports) {
             'stroke-width': 5,
             'stroke-linecap': 'round',
             'marker-end': 'url(#evalArrow)',
+            'pointer-events': 'none'
+          }));
+        }
+      }
+    }
+
+    // Study Guess 2-stage hint overlay (Stage 1: origin dashed circle; Stage 2: dashed arrow / drop target)
+    if (mode === 'study' && studyGuessMode && studyGuessHintLevel > 0) {
+      const expMove = getStudyExpectedMove();
+      if (expMove) {
+        const toRC = sqToDisplayRC(expMove.to);
+        const tx = BOARD_X + toRC.dc * CELL_W + CELL_W / 2;
+        const ty = BOARD_Y + toRC.dr * CELL_H + CELL_H / 2;
+        if (!expMove.drop) {
+          const frRC = sqToDisplayRC(expMove.from);
+          const fx = BOARD_X + frRC.dc * CELL_W + CELL_W / 2;
+          const fy = BOARD_Y + frRC.dr * CELL_H + CELL_H / 2;
+          svg.appendChild(svgEl('circle', {
+            cx: fx, cy: fy, r: 19,
+            fill: 'none',
+            stroke: 'rgba(180, 83, 9, 0.92)',
+            'stroke-width': 3.2,
+            'stroke-dasharray': '5 3',
+            'pointer-events': 'none'
+          }));
+          if (studyGuessHintLevel >= 2) {
+            svg.appendChild(svgEl('line', {
+              x1: fx, y1: fy, x2: tx, y2: ty,
+              stroke: 'rgba(180, 83, 9, 0.9)',
+              'stroke-width': 4.5,
+              'stroke-dasharray': '6 4',
+              'stroke-linecap': 'round',
+              'marker-end': 'url(#hintArrow)',
+              'pointer-events': 'none'
+            }));
+          }
+        } else if (studyGuessHintLevel >= 2) {
+          svg.appendChild(svgEl('circle', {
+            cx: tx, cy: ty, r: 18,
+            fill: 'none',
+            stroke: 'rgba(180, 83, 9, 0.92)',
+            'stroke-width': 3.5,
+            'stroke-dasharray': '5 3',
+            'pointer-events': 'none'
+          }));
+          svg.appendChild(svgEl('circle', {
+            cx: tx, cy: ty, r: 5.5,
+            fill: 'rgba(180, 83, 9, 0.45)',
             'pointer-events': 'none'
           }));
         }
@@ -6639,6 +6830,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
     const st = currentState();
     const canDropNow = !st.winner && st.turn === side && canHumanControl(side);
+    const hintExp = (mode === 'study' && studyGuessMode && studyGuessHintLevel >= 1) ? getStudyExpectedMove() : null;
     let any = false;
     for (const pt of E.HAND_TYPES) {
       const cnt = myHand[pt];
@@ -6646,7 +6838,8 @@ if (typeof module !== 'undefined' && module.exports) {
       any = true;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'hand-btn' + (selectedHandPt === pt && st.turn === side ? ' selected' : '');
+      const isHintDrop = Boolean(hintExp && hintExp.drop === pt && st.turn === side);
+      btn.className = 'hand-btn' + (selectedHandPt === pt && st.turn === side ? ' selected' : '') + (isHintDrop ? ' hint-origin' : '');
       btn.disabled = !canDropNow;
       btn.innerHTML = `<span>${pieceStyle === 'intl' ? E.INTL_LABEL[pt] : E.KANJI_ONE[pt]}</span>` +
         (cnt > 1 ? `<span class="hand-count">×${cnt}</span>` : '');
@@ -6766,9 +6959,9 @@ if (typeof module !== 'undefined' && module.exports) {
     $('resumeAiBtn').hidden = !(mode === 'ai' && !st.winner && !aiBusy && (!isViewingLatest() || st.turn !== humanSide));
     $('backToStudyBtn').hidden = !(studyReturnSnapshot && mode !== 'study');
 
-    // Eval metadata
+    // Eval metadata (suppressed during Guess Mode to avoid spoilers)
     const metaEl = $('statusMeta');
-    if (evalActive && lastEval && mode !== 'setup') {
+    if (evalActive && !(mode === 'study' && studyGuessMode) && lastEval && mode !== 'setup') {
       let txt = lastEval.mate !== null
         ? (lastEval.mate > 0 ? t('evalMateIn', { n: Math.abs(lastEval.mate) }) : t('evalMateAgainst', { n: Math.abs(lastEval.mate) }))
         : t('evalWinRate', { pct: lastEval.winPct });
@@ -6790,16 +6983,17 @@ if (typeof module !== 'undefined' && module.exports) {
     $('redoBtn').disabled = !canRedo;
     $('swapBtn').disabled = (mode === 'online' || mode === 'spectate');
 
-    // Evaluate button (respect 2P assist rules)
+    // Evaluate button (locked during Study Guess Mode; respect 2P assist rules)
     const evalBtn = $('evalBtn');
-    const assistAllowed = (mode === 'ai' || mode === 'study') ||
+    const guessLocked = (mode === 'study' && studyGuessMode);
+    const assistAllowed = !guessLocked && ((mode === 'ai' || mode === 'study') ||
       (mode === 'local' && BoardPvP.canUseAssist(pvpRules, st.turn)) ||
-      (mode === 'online' && BoardPvP.canUseAssist(pvpRules, pvpMySide));
+      (mode === 'online' && BoardPvP.canUseAssist(pvpRules, pvpMySide)));
     evalBtn.disabled = !assistAllowed;
-    evalBtn.setAttribute('aria-pressed', evalActive ? 'true' : 'false');
-    evalBtn.querySelector('.btn-label').textContent = evalActive ? t('evalStop') : t('evaluate');
-    const showEvalSelf = evalActive && mode !== 'online';
-    const showEvalOpp = evalActive && mode === 'ai';
+    evalBtn.setAttribute('aria-pressed', (!guessLocked && evalActive) ? 'true' : 'false');
+    evalBtn.querySelector('.btn-label').textContent = (!guessLocked && evalActive) ? t('evalStop') : t('evaluate');
+    const showEvalSelf = !guessLocked && evalActive && mode !== 'online';
+    const showEvalOpp = !guessLocked && evalActive && mode === 'ai';
     $('evalSelfSelect').hidden = !showEvalSelf;
     $('evalOpponentSelect').hidden = !showEvalOpp;
     $('playBar').classList.toggle('eval-open', showEvalSelf || showEvalOpp);
@@ -6811,6 +7005,26 @@ if (typeof module !== 'undefined' && module.exports) {
       $('studyDesc').textContent = studyGame.desc[currentLang] || studyGame.desc.en;
       $('studyAutoBtn').textContent = studyAutoTimer ? t('studyPause') : t('studyAuto');
       $('studyGuessBtn').classList.toggle('primary-btn', studyGuessMode);
+      const hintBtn = $('studyHintBtn');
+      if (hintBtn) {
+        hintBtn.hidden = !studyGuessMode;
+        hintBtn.disabled = !studyGuessMode || viewPly >= studyGame.moves.length;
+      }
+      const statsEl = $('studyGuessStats');
+      if (statsEl) {
+        const attempts = studyGuessStats.pure + studyGuessStats.wrong + studyGuessStats.hinted;
+        const showStats = studyGuessMode || attempts > 0 || studyGuessStats.hints > 0;
+        statsEl.hidden = !showStats;
+        if (showStats) {
+          const rate = attempts > 0 ? Math.round((studyGuessStats.pure / attempts) * 100) + '%' : '—';
+          statsEl.textContent = t('studyGuessStats', {
+            rate,
+            pure: studyGuessStats.pure,
+            total: attempts,
+            hints: studyGuessStats.hints
+          });
+        }
+      }
     }
 
     // Setup bar info
@@ -6916,13 +7130,17 @@ if (typeof module !== 'undefined' && module.exports) {
       const expectedUsi = studyGame.moves[viewPly];
       if (expectedUsi && E.moveToUsi(move) === expectedUsi) {
         const lbl = formatMoveLabel(currentState(), move, currentState().lastMove ? currentState().lastMove.to : -1);
+        if (studyGuessHintUsedPly) studyGuessStats.hinted++;
+        else studyGuessStats.pure++;
+        clearStudyHint();
         viewPly++;
         selectedSq = -1;
         selectedHandPt = 0;
         renderAll();
         showToast(t('studyGuessRight', { move: lbl }), $('studyGuessBtn'));
-        if (evalActive) triggerEval();
       } else if (expectedUsi) {
+        studyGuessStats.wrong++;
+        renderStatusAndControls();
         const expMove = E.usiToMove(currentState(), expectedUsi);
         let hint = expectedUsi;
         if (expMove) {
@@ -6979,11 +7197,12 @@ if (typeof module !== 'undefined' && module.exports) {
     aiToken++;
     aiBusy = false;
     viewPly = Math.max(0, Math.min(states.length - 1, ply));
+    clearStudyHint();
     selectedSq = -1;
     selectedHandPt = 0;
     lastEval = null;
     renderAll();
-    if (evalActive) triggerEval();
+    if (evalActive && !(mode === 'study' && studyGuessMode)) triggerEval();
   }
 
   async function triggerAiMove() {
@@ -7052,6 +7271,31 @@ if (typeof module !== 'undefined' && module.exports) {
     if (studyAutoTimer) { clearInterval(studyAutoTimer); studyAutoTimer = null; }
   }
 
+  function getStudyExpectedMove() {
+    if (mode !== 'study' || !studyGame || viewPly >= studyGame.moves.length) return null;
+    return E.usiToMove(currentState(), studyGame.moves[viewPly]);
+  }
+
+  function clearStudyHint() {
+    studyGuessHintLevel = 0;
+    studyGuessHintUsedPly = false;
+  }
+
+  function resetStudyGuessSession() {
+    studyGuessMode = false;
+    clearStudyHint();
+    studyGuessStats = { pure: 0, wrong: 0, hinted: 0, hints: 0 };
+  }
+
+  function restoreEvalAfterGuess() {
+    if (evalWasActiveBeforeGuess) {
+      evalWasActiveBeforeGuess = false;
+      evalActive = true;
+      renderAll();
+      triggerEval();
+    }
+  }
+
   function renderStudyDialogList() {
     const list = $('studyList');
     if (!list) return;
@@ -7072,7 +7316,7 @@ if (typeof module !== 'undefined' && module.exports) {
       titleSpan.textContent = title;
       const metaSpan = document.createElement('span');
       metaSpan.className = 'study-card-meta';
-      metaSpan.textContent = `${players} · ${g.moves.length} moves`;
+      metaSpan.textContent = `${players} · ${t('studyMoveCount', { n: g.moves.length })}`;
       btn.append(titleSpan, metaSpan);
       btn.onclick = () => {
         $('studyDialog').close();
@@ -7086,7 +7330,7 @@ if (typeof module !== 'undefined' && module.exports) {
     stopStudyAuto();
     closePvpIfOpen();
     studyGame = game;
-    studyGuessMode = false;
+    resetStudyGuessSession();
     mode = 'study';
     flipped = false;
     loadFromSfenAndUsi(game.sfen, game.moves);
@@ -7095,12 +7339,15 @@ if (typeof module !== 'undefined' && module.exports) {
     selectedHandPt = 0;
     lastEval = null;
     renderAll();
+    restoreEvalAfterGuess();
   }
 
   // Setup mode functions
   function enterSetupMode() {
     stopStudyAuto();
     closePvpIfOpen();
+    resetStudyGuessSession();
+    evalWasActiveBeforeGuess = false;
     const st = currentState();
     setupBoard = new Int8Array(st.board);
     setupHands = { b: new Int8Array(st.hands.b), w: new Int8Array(st.hands.w) };
@@ -7222,7 +7469,10 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   function startPvpSession(role, code) {
+    stopStudyAuto();
     closePvpIfOpen();
+    resetStudyGuessSession();
+    evalWasActiveBeforeGuess = false;
     pvpRole = role;
     pvpRoomCode = BoardPvP.sanitizeRoomCode(code || BoardPvP.generateRoomCode());
     pvpMySide = role === 'host' ? 'b' : 'w';
@@ -7378,7 +7628,7 @@ if (typeof module !== 'undefined' && module.exports) {
     $('errorResetBtn').addEventListener('click', () => {
       try { localStorage.removeItem(STORAGE_KEY); } catch {}
       langPref = 'auto';
-      level = CFG.defaultLevel || 3;
+      level = CFG.defaultLevel || 2;
       pieceStyle = 'kanji';
       localOrient = 'same';
       $('errorBanner').hidden = true;
@@ -7497,6 +7747,7 @@ if (typeof module !== 'undefined' && module.exports) {
     });
 
     $('evalBtn').addEventListener('click', () => {
+      if (mode === 'study' && studyGuessMode) return;
       evalActive = !evalActive;
       if (!evalActive) {
         evalToken++;
@@ -7567,9 +7818,15 @@ if (typeof module !== 'undefined' && module.exports) {
       if (studyAutoTimer) {
         stopStudyAuto();
       } else {
+        if (studyGuessMode) {
+          studyGuessMode = false;
+          clearStudyHint();
+          restoreEvalAfterGuess();
+        }
         studyAutoTimer = setInterval(() => {
           if (viewPly < states.length - 1) {
             viewPly++;
+            clearStudyHint();
             renderAll();
           } else {
             stopStudyAuto();
@@ -7580,25 +7837,62 @@ if (typeof module !== 'undefined' && module.exports) {
       renderStatusAndControls();
     });
     $('studyGuessBtn').addEventListener('click', () => {
-      studyGuessMode = !studyGuessMode;
-      renderStatusAndControls();
+      if (!studyGuessMode) {
+        stopStudyAuto();
+        studyGuessMode = true;
+        clearStudyHint();
+        studyGuessStats = { pure: 0, wrong: 0, hinted: 0, hints: 0 };
+        if (evalActive) {
+          evalWasActiveBeforeGuess = true;
+          evalActive = false;
+          evalToken++;
+          lastEval = null;
+        }
+        renderAll();
+      } else {
+        studyGuessMode = false;
+        clearStudyHint();
+        renderAll();
+        restoreEvalAfterGuess();
+      }
+    });
+    $('studyHintBtn').addEventListener('click', () => {
+      if (mode !== 'study' || !studyGuessMode || !studyGame || viewPly >= studyGame.moves.length) return;
+      if (studyGuessHintLevel < 2) {
+        if (studyGuessHintLevel === 0 && !studyGuessHintUsedPly) {
+          studyGuessHintUsedPly = true;
+          studyGuessStats.hints++;
+        }
+        studyGuessHintLevel++;
+        renderAll();
+      }
     });
     $('studyPlayFromHereBtn').addEventListener('click', () => {
       stopStudyAuto();
       studyReturnSnapshot = { game: studyGame, ply: viewPly };
+      studyGuessMode = false;
+      clearStudyHint();
       const st = currentState();
       mode = 'ai';
       humanSide = st.turn;
       states = states.slice(0, viewPly + 1);
       moves = moves.slice(0, viewPly);
       renderAll();
+      restoreEvalAfterGuess();
     });
     $('studyPickBtn').addEventListener('click', () => { renderStudyDialogList(); $('studyDialog').showModal(); });
     $('studyExitBtn').addEventListener('click', () => {
       stopStudyAuto();
       studyGame = null;
       studyReturnSnapshot = null;
+      const shouldRestore = evalWasActiveBeforeGuess;
+      resetStudyGuessSession();
       startFreshGame('ai', 'b');
+      if (shouldRestore) {
+        evalActive = true;
+        renderAll();
+        triggerEval();
+      }
     });
 
     // Setup bar
@@ -7658,6 +7952,8 @@ if (typeof module !== 'undefined' && module.exports) {
       }
       closePvpIfOpen();
       stopStudyAuto();
+      resetStudyGuessSession();
+      evalWasActiveBeforeGuess = false;
       mode = 'ai';
       loadFromSfenAndUsi(res.initialSfen, res.moves.map(m => E.moveToUsi(m)));
       saveLocal();
@@ -7767,6 +8063,8 @@ if (typeof module !== 'undefined' && module.exports) {
     aiToken++;
     aiBusy = false;
     evalActive = false;
+    evalWasActiveBeforeGuess = false;
+    resetStudyGuessSession();
     lastEval = null;
     studyReturnSnapshot = null;
     mode = newMode;
