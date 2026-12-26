@@ -2,15 +2,27 @@
 
 > 家族共通規則與踩坑請見 [KNOWLEDGE-TWO-PLAYER.md](../../webapp-kit/docs/KNOWLEDGE-TWO-PLAYER.md) 與 [TWO-PLAYER-GAME-SPEC.md](../../webapp-kit/docs/TWO-PLAYER-GAME-SPEC.md)。
 
-## 目前狀態（v002 · R2 規範升級、UI 打磨、CI 與 v001 封存完成）
+## 目前狀態（v003 · 依 REVIEW.md 完成 Top 3 與關鍵 Bug 修繕）
 - **授權**：MIT（輕量純 JS 版，同時作為 `../shogi-master` 單向 UI 與 L1–L5 輕量引擎上游）。
-- **版本**：`v002`（已以 `tools/history.mjs` 封存已發布之 `v001` 至 `history/v001.html` 與 `history/index.json`）。
+- **版本**：`v003`（`v001` 封存於 `history/v001.html`）。
 - **GitHub 儲存庫**：`https://github.com/peterkuo/shogi`（分支 `main`）。
 - **正式網址**：`https://peterkuo.github.io/shogi/`（線上 Pages 請於推送後以瀏覽器或 CI `pages-smoke` 複查）。
-- **公開目錄 `webApps`**：本輪不單獨修改（由協調者統一批次同步）。
-- **待同步上游**：因本輪更新了 UI（`index.html`、`style.css`、`app.js`、`locales.js`、`site.js`），後續請於 `../shogi-master` 執行 `node tools/sync-ui.mjs; node tools/offline.mjs`。
+- **公開目錄 `webApps`**：已透過 `directory-queue.mjs enqueue shogi` 排隊，待總控統一同步。
+- **待同步上游**：因本輪更新了 UI（`index.html`、`style.css`、`app.js`、`locales.js`、`version.js`），後續請於 `../shogi-master` 執行 `node tools/sync-ui.mjs; node tools/offline.mjs`。
 
-## 本輪（v002）完成項目
+## 本輪（v003）完成項目（依 `docs/REVIEW.md` 修繕）
+- **接通 P2P 和棋／認輸列與修正「新一局」跨模式誤切**：
+  - 於狀態列新增 `#pvpActionsBtn`（僅 `online` 模式且未終局顯示），點按展開 `#pvpDrawResignBar`，並完整接線 `#pvpBarDrawBtn`（送 `req_draw`）、`#pvpBarResignBtn`（送 `resign` 並同步觀戰）、`#pvpBarCancelBtn` 與 `Esc` 關閉。
+  - `#newGameDialog` 於 `local` 模式維持本地雙人開新局（依選邊設定視角），於 `online`/`spectate` 模式顯示離開連線房間提醒 `#newGameOnlineNote`，不再無預警切回單人模式。
+- **主頁極簡化、手機 `390×844` 首屏收斂與 44px 觸控目標**：
+  - `#evalSelfSelect` 與 `#evalOpponentSelect` 改為僅在 `evalActive` 開啟時展開；`#language` 收納至 `#menuDialog`（保留完整 18 語系切換與 `auto`），手機版頂欄單排化且未開評估時 `#playBar` 收斂為 2 排，免捲動露出完整棋盤與操作列。
+  - 補齊 `.hand-btn`（`≥44×44px`）、`.tray-piece`（`≥44×44px`）、`.hand-setup-ctrl button`（`36×36px`）觸控熱區。
+- **分享分流與細節打磨**：
+  - `#shareDialog` 明確分流「分享這盤棋（`#sharePositionBtn`，帶 `?sfen=`/`?room=`）」與「推薦將棋給朋友（`#shareNativeBtn`，R053 乾淨首頁網址）」。
+  - `#promoDialog` 動態渲染成駒／原駒木牌預覽徽章（紅字成駒 vs 墨字原駒）；平板面對面模式 `localOrient === 'face'` 為 `#komadaiTop` 加上 180° 旋轉；修正 `studyGuessMode` 猜錯提示寫死漢字「打」的多語系／`intl` 問題。
+  - 重建 `offline.html`（v003），驗證結果：`node --test tools/verify.mjs tests/shogi.test.mjs` **21/21 PASS**、`stability-lint` **0 error / 0 warn**、`stability-smoke` **5/5 gates PASS**。
+
+## 上輪（v002）完成項目
 - **四層知識庫**：升級 [docs/KNOWLEDGE.md](KNOWLEDGE.md)（願景／憲法／真人原話 → 技術真相 → 核心決策與踩坑 → 收件區，≤ 150 行），同步微調 `AGENTS.md` 開工與「收尾」提醒。
 - **防禦性前端**：
   - `localStorage` 新增 `schemaVersion: 1`、逐欄型別／範圍驗證，相容舊版 v001 資料，讀到損毀 JSON 安全降級不白屏。

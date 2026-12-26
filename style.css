@@ -246,7 +246,7 @@ button:active:not(:disabled) {
 }
 
 #update[hidden] { display: none; }
-.pvp-banner[hidden], .pvp-opp-assist[hidden], .copy-fallback[hidden], .study-bar[hidden], .setup-bar[hidden], .pvp-active-info[hidden], #shareRoomRow[hidden] {
+.pvp-banner[hidden], .pvp-opp-assist[hidden], .copy-fallback[hidden], .study-bar[hidden], .setup-bar[hidden], .pvp-active-info[hidden], #shareRoomRow[hidden], #evalSelfSelect[hidden], #evalOpponentSelect[hidden], #pvpActionsBtn[hidden], #newGameOnlineNote[hidden] {
   display: none;
 }
 
@@ -318,6 +318,10 @@ button:active:not(:disabled) {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
+.komadai.is-face-to-face {
+  transform: rotate(180deg);
+}
+
 .komadai-label {
   font-size: 0.78rem;
   font-weight: 700;
@@ -336,15 +340,15 @@ button:active:not(:disabled) {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-width: 40px;
-  min-height: 38px;
-  padding: 3px 9px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 4px 10px;
   border-radius: 6px;
   border: 1px solid #8c6c39;
   background: var(--koma-face);
   color: var(--ink);
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -379,14 +383,17 @@ button:active:not(:disabled) {
 }
 
 .hand-setup-ctrl button {
-  width: 22px;
-  height: 22px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
   padding: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   border: 1px solid #a0814c;
   background: var(--koma-face);
   cursor: pointer;
   font-weight: 700;
+  font-size: 1rem;
 }
 
 .board-wrap {
@@ -526,13 +533,15 @@ button:active:not(:disabled) {
 }
 
 .tray-piece {
-  padding: 4px 9px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 6px 10px;
   border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--koma-face);
   cursor: pointer;
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
 }
 
 .tray-piece.selected {
@@ -647,6 +656,42 @@ dialog::backdrop {
   justify-content: space-between;
   gap: 8px;
   padding: 6px 2px;
+}
+
+.menu-row select {
+  min-height: var(--tap-min);
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.modal-note {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff8e6;
+  border: 1px solid #d9b86c;
+  color: #5a4218;
+  font-size: 0.84rem;
+}
+
+.promo-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--koma-face);
+  color: var(--crimson);
+  border: 1px solid #b9935a;
+  font-weight: 800;
+  font-size: 0.96rem;
+  line-height: 1.3;
+}
+
+.promo-badge.is-unpro {
+  color: var(--ink);
 }
 
 .modal-actions, .btn-row {
@@ -894,13 +939,29 @@ dialog::backdrop {
   .study-bar, .setup-bar { grid-area: extra; }
 }
 
-/* Mobile compact safety (390x844 zero horizontal overflow) */
+/* Mobile compact safety (390x844 zero horizontal overflow & full above-the-fold playBar) */
 @media (max-width: 520px) {
-  main { padding-left: 8px; padding-right: 8px; }
-  .top-controls { width: 100%; justify-content: flex-end; gap: 5px; }
-  #language { min-width: 6.8rem; }
+  main {
+    padding: calc(env(safe-area-inset-top, 0px) + 6px) 8px calc(env(safe-area-inset-bottom, 0px) + 10px);
+    gap: 6px;
+  }
+  .topbar { flex-wrap: nowrap; gap: 6px; padding-bottom: 4px; }
+  .title-group { gap: 4px; flex-wrap: nowrap; overflow: hidden; }
+  #appTitle { font-size: 1.12rem; white-space: nowrap; }
+  .mode-badge { font-size: 0.7rem; padding: 2px 6px; }
+  .author-tag { display: none; }
+  .top-controls { width: auto; flex-wrap: nowrap; justify-content: flex-end; gap: 4px; flex-shrink: 0; }
+  #levelSelect { max-width: 118px; padding: 0 6px; font-size: 0.82rem; }
+  .status-bar { padding: 5px 9px; font-size: 0.86rem; }
+  .move-log { padding: 4px 6px; min-height: 36px; }
+  .board-stage { gap: 4px; }
+  .komadai { padding: 3px 6px; }
   .action-bar { gap: 6px; }
-  .move-slot, .eval-slot, .end-slot { width: 100%; }
+  .move-slot { flex: 1 0 100%; }
+  .action-bar:not(.eval-open) .eval-slot { flex: 1 1 0; }
+  .action-bar:not(.eval-open) .end-slot { flex: 2 1 0; }
+  .action-bar.eval-open .eval-slot,
+  .action-bar.eval-open .end-slot { flex: 1 0 100%; }
   .move-slot button, .end-slot button, #evalBtn { flex: 1; padding: 6px 6px; font-size: 0.83rem; }
   .eval-mini-sel { max-width: 96px; font-size: 0.78rem; }
 }

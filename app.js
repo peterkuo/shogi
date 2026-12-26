@@ -215,6 +215,45 @@
     return copyText(cleanUrl, anchorEl);
   }
 
+  async function shareCurrentPosition(anchorEl = null) {
+    const url = $('shareUrlLabel') ? $('shareUrlLabel').textContent : buildCleanPublicUrl();
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: t('appTitle'),
+          text: t('shareAppText'),
+          url
+        });
+        return true;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return false;
+      }
+    }
+    return copyText(url, anchorEl);
+  }
+
+  function updatePromoDialogLabels(proMove) {
+    const yesBtn = $('promoYesBtn');
+    const noBtn = $('promoNoBtn');
+    if (!yesBtn || !noBtn || !proMove) return;
+    const basePt = E.pieceType(proMove.piece);
+    const proPt = E.promoteType(basePt);
+    const unproLbl = pieceStyle === 'intl' ? (E.INTL_LABEL[basePt] || '?') : (E.KANJI_ONE[basePt] || '?');
+    const proLbl = pieceStyle === 'intl' ? (E.INTL_LABEL[proPt] || '?') : (E.KANJI_ONE[proPt] || '?');
+
+    yesBtn.textContent = t('promoteYes');
+    const proBadge = document.createElement('span');
+    proBadge.className = 'promo-badge';
+    proBadge.textContent = proLbl;
+    yesBtn.appendChild(proBadge);
+
+    noBtn.textContent = t('promoteNo');
+    const unproBadge = document.createElement('span');
+    unproBadge.className = 'promo-badge is-unpro';
+    unproBadge.textContent = unproLbl;
+    noBtn.appendChild(unproBadge);
+  }
+
   // Global error escape hatch (never white-screen, never interferes with normal play)
   let errorShown = false;
   function showErrorBanner() {
@@ -683,7 +722,9 @@
   function renderKomadai() {
     const topSide = flipped ? 'b' : 'w';
     const botSide = flipped ? 'w' : 'b';
-    renderSingleKomadai($('komadaiTop'), topSide);
+    const topEl = $('komadaiTop');
+    if (topEl) topEl.classList.toggle('is-face-to-face', mode === 'local' && localOrient === 'face');
+    renderSingleKomadai(topEl, topSide);
     renderSingleKomadai($('komadaiBottom'), botSide);
   }
 
@@ -832,7 +873,16 @@
       statusBar.classList.toggle('is-check', mode !== 'setup' && !st.winner && E.isInCheck(st.board, st.turn));
     }
 
-    // Nyugyoku Impasse button
+    // Nyugyoku Impasse & Online P2P Draw/Resign action buttons
+    const pvpActionsBtn = $('pvpActionsBtn');
+    if (pvpActionsBtn) {
+      pvpActionsBtn.hidden = !(mode === 'online' && !st.winner);
+    }
+    if (mode !== 'online' || st.winner) {
+      const drBar = $('pvpDrawResignBar');
+      if (drBar) drBar.hidden = true;
+    }
+
     const impasseBtn = $('impasseBtn');
     if (impasseBtn) {
       impasseBtn.hidden = !(mode !== 'setup' && mode !== 'spectate' && isViewingLatest() && E.canDeclareImpasse(st) && canHumanControl(st.turn));
@@ -874,8 +924,11 @@
     evalBtn.disabled = !assistAllowed;
     evalBtn.setAttribute('aria-pressed', evalActive ? 'true' : 'false');
     evalBtn.querySelector('.btn-label').textContent = evalActive ? t('evalStop') : t('evaluate');
-    $('evalSelfSelect').hidden = (mode === 'online');
-    $('evalOpponentSelect').hidden = (mode !== 'ai');
+    const showEvalSelf = evalActive && mode !== 'online';
+    const showEvalOpp = evalActive && mode === 'ai';
+    $('evalSelfSelect').hidden = !showEvalSelf;
+    $('evalOpponentSelect').hidden = !showEvalOpp;
+    $('playBar').classList.toggle('eval-open', showEvalSelf || showEvalOpp);
 
     // Study bar info
     if (mode === 'study' && studyGame) {
@@ -954,11 +1007,12 @@
         return;
       }
       if (matching.length === 2) {
-        // Optional promotion! Open promotion dialog
+        // Optional promotion! Open promotion dialog with visual piece preview
         pendingPromo = {
           pro: matching.find(m => m.promote),
           unpro: matching.find(m => !m.promote)
         };
+        updatePromoDialogLabels(pendingPromo.pro);
         $('promoDialog').showModal();
         return;
       }
@@ -996,7 +1050,17 @@
         if (evalActive) triggerEval();
       } else if (expectedUsi) {
         const expMove = E.usiToMove(currentState(), expectedUsi);
-        const hint = expMove ? (expMove.drop ? E.KANJI_ONE[expMove.drop] + '打' : E.KANJI_ONE[E.pieceType(expMove.piece)]) : expectedUsi;
+        let hint = expectedUsi;
+        if (expMove) {
+          if (expMove.drop) {
+            hint = pieceStyle === 'intl'
+              ? (E.INTL_LABEL[expMove.drop] || '?') + '*'
+              : t('studyGuessDropHint', { piece: E.KANJI_ONE[expMove.drop] || '?' });
+          } else {
+            const pt = E.pieceType(expMove.piece);
+            hint = pieceStyle === 'intl' ? (E.INTL_LABEL[pt] || '?') : (E.KANJI_ONE[pt] || '?');
+          }
+        }
         showToast(t('studyGuessWrong', { hint }), $('studyGuessBtn'));
       }
       return;
@@ -1259,6 +1323,7 @@
     pvpWaitingConsent = false;
     pvpPendingRequest = null;
     $('pvpConsentBanner').hidden = true;
+    $('pvpDrawResignBar').hidden = true;
     $('pvpActiveInfo').hidden = true;
   }
 
@@ -1460,6 +1525,7 @@
         if (document.querySelector('dialog[open]')) return;
         let handled = false;
         if (!$('copyFallbackRow').hidden) { $('copyFallbackRow').hidden = true; handled = true; }
+        if (!$('pvpDrawResignBar').hidden) { $('pvpDrawResignBar').hidden = true; handled = true; }
         const toast = $('appToast');
         if (toast && toast.classList.contains('is-visible')) { hideToast(); handled = true; }
         if (selectedSq >= 0 || selectedHandPt > 0) {
@@ -1576,17 +1642,21 @@
       if (evalActive) triggerEval();
     });
 
-    $('newGameQuickBtn').addEventListener('click', () => $('newGameDialog').showModal());
+    $('newGameQuickBtn').addEventListener('click', () => {
+      const note = $('newGameOnlineNote');
+      if (note) note.hidden = !(mode === 'online' || mode === 'spectate');
+      $('newGameDialog').showModal();
+    });
     $('menuBtn').addEventListener('click', () => $('menuDialog').showModal());
 
-    // New Game dialog
+    // New Game dialog (preserve local 2P mode when already in local; otherwise start vs AI)
     $('newSenteBtn').addEventListener('click', () => {
       $('newGameDialog').close();
-      startFreshGame('ai', 'b');
+      startFreshGame(mode === 'local' ? 'local' : 'ai', 'b');
     });
     $('newGoteBtn').addEventListener('click', () => {
       $('newGameDialog').close();
-      startFreshGame('ai', 'w');
+      startFreshGame(mode === 'local' ? 'local' : 'ai', 'w');
     });
 
     // Menu dialog
@@ -1722,7 +1792,8 @@
       showToast(t('ioImportOk', { n: res.moves.length }), e.currentTarget);
     });
 
-    // Share dialog (R053 native share with clean-URL fallback + 1.8s toast)
+    // Share dialog (explicit split: current position/room vs clean App home URL)
+    $('sharePositionBtn').addEventListener('click', e => shareCurrentPosition(e.currentTarget));
     $('shareNativeBtn').addEventListener('click', e => shareCleanApp(e.currentTarget));
     $('shareCopyLinkBtn').addEventListener('click', e => copyText($('shareUrlLabel').textContent, e.currentTarget));
     $('shareCopySfenBtn').addEventListener('click', e => {
@@ -1734,6 +1805,31 @@
     $('shareRoomSpectateBtn').addEventListener('click', e => copyText(buildShareUrl({ spectate: pvpRoomCode }), e.currentTarget));
 
     // P2P dialog & banners
+    $('pvpActionsBtn').addEventListener('click', () => {
+      const bar = $('pvpDrawResignBar');
+      if (bar) bar.hidden = !bar.hidden;
+    });
+    $('pvpBarDrawBtn').addEventListener('click', e => {
+      $('pvpDrawResignBar').hidden = true;
+      if (mode === 'online' && pvpSession && pvpSession.isConnected() && !currentState().winner) {
+        pvpSession.send({ type: 'req_draw' });
+        showToast(t('pvpWaitingConsent'), e.currentTarget);
+      }
+    });
+    $('pvpBarResignBtn').addEventListener('click', () => {
+      $('pvpDrawResignBar').hidden = true;
+      const st = currentState();
+      if (mode === 'online' && pvpSession && !st.winner) {
+        pvpSession.send({ type: 'resign' });
+        st.winner = E.otherSide(pvpMySide);
+        st.reason = 'resign';
+        broadcastSpectatorState();
+        renderAll();
+      }
+    });
+    $('pvpBarCancelBtn').addEventListener('click', () => {
+      $('pvpDrawResignBar').hidden = true;
+    });
     $('pvpRulesBtn').addEventListener('click', () => {
       $('ruleUndoSelect').value = pvpRules.undo;
       $('ruleAssistSelect').value = pvpRules.assist;
@@ -1801,7 +1897,7 @@
     studyReturnSnapshot = null;
     mode = newMode;
     humanSide = side;
-    flipped = (newMode === 'ai' && side === 'w');
+    flipped = (newMode === 'ai' && side === 'w') || (newMode === 'local' && localOrient === 'same' && side === 'w');
     loadFromSfenAndUsi(E.INITIAL_SFEN, []);
     selectedSq = -1;
     selectedHandPt = 0;

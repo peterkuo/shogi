@@ -260,7 +260,7 @@ button:active:not(:disabled) {
 }
 
 #update[hidden] { display: none; }
-.pvp-banner[hidden], .pvp-opp-assist[hidden], .copy-fallback[hidden], .study-bar[hidden], .setup-bar[hidden], .pvp-active-info[hidden], #shareRoomRow[hidden] {
+.pvp-banner[hidden], .pvp-opp-assist[hidden], .copy-fallback[hidden], .study-bar[hidden], .setup-bar[hidden], .pvp-active-info[hidden], #shareRoomRow[hidden], #evalSelfSelect[hidden], #evalOpponentSelect[hidden], #pvpActionsBtn[hidden], #newGameOnlineNote[hidden] {
   display: none;
 }
 
@@ -332,6 +332,10 @@ button:active:not(:disabled) {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
+.komadai.is-face-to-face {
+  transform: rotate(180deg);
+}
+
 .komadai-label {
   font-size: 0.78rem;
   font-weight: 700;
@@ -350,15 +354,15 @@ button:active:not(:disabled) {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-width: 40px;
-  min-height: 38px;
-  padding: 3px 9px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 4px 10px;
   border-radius: 6px;
   border: 1px solid #8c6c39;
   background: var(--koma-face);
   color: var(--ink);
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -393,14 +397,17 @@ button:active:not(:disabled) {
 }
 
 .hand-setup-ctrl button {
-  width: 22px;
-  height: 22px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
   padding: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   border: 1px solid #a0814c;
   background: var(--koma-face);
   cursor: pointer;
   font-weight: 700;
+  font-size: 1rem;
 }
 
 .board-wrap {
@@ -540,13 +547,15 @@ button:active:not(:disabled) {
 }
 
 .tray-piece {
-  padding: 4px 9px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 6px 10px;
   border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--koma-face);
   cursor: pointer;
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
 }
 
 .tray-piece.selected {
@@ -661,6 +670,42 @@ dialog::backdrop {
   justify-content: space-between;
   gap: 8px;
   padding: 6px 2px;
+}
+
+.menu-row select {
+  min-height: var(--tap-min);
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.modal-note {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff8e6;
+  border: 1px solid #d9b86c;
+  color: #5a4218;
+  font-size: 0.84rem;
+}
+
+.promo-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--koma-face);
+  color: var(--crimson);
+  border: 1px solid #b9935a;
+  font-weight: 800;
+  font-size: 0.96rem;
+  line-height: 1.3;
+}
+
+.promo-badge.is-unpro {
+  color: var(--ink);
 }
 
 .modal-actions, .btn-row {
@@ -908,13 +953,29 @@ dialog::backdrop {
   .study-bar, .setup-bar { grid-area: extra; }
 }
 
-/* Mobile compact safety (390x844 zero horizontal overflow) */
+/* Mobile compact safety (390x844 zero horizontal overflow & full above-the-fold playBar) */
 @media (max-width: 520px) {
-  main { padding-left: 8px; padding-right: 8px; }
-  .top-controls { width: 100%; justify-content: flex-end; gap: 5px; }
-  #language { min-width: 6.8rem; }
+  main {
+    padding: calc(env(safe-area-inset-top, 0px) + 6px) 8px calc(env(safe-area-inset-bottom, 0px) + 10px);
+    gap: 6px;
+  }
+  .topbar { flex-wrap: nowrap; gap: 6px; padding-bottom: 4px; }
+  .title-group { gap: 4px; flex-wrap: nowrap; overflow: hidden; }
+  #appTitle { font-size: 1.12rem; white-space: nowrap; }
+  .mode-badge { font-size: 0.7rem; padding: 2px 6px; }
+  .author-tag { display: none; }
+  .top-controls { width: auto; flex-wrap: nowrap; justify-content: flex-end; gap: 4px; flex-shrink: 0; }
+  #levelSelect { max-width: 118px; padding: 0 6px; font-size: 0.82rem; }
+  .status-bar { padding: 5px 9px; font-size: 0.86rem; }
+  .move-log { padding: 4px 6px; min-height: 36px; }
+  .board-stage { gap: 4px; }
+  .komadai { padding: 3px 6px; }
   .action-bar { gap: 6px; }
-  .move-slot, .eval-slot, .end-slot { width: 100%; }
+  .move-slot { flex: 1 0 100%; }
+  .action-bar:not(.eval-open) .eval-slot { flex: 1 1 0; }
+  .action-bar:not(.eval-open) .end-slot { flex: 2 1 0; }
+  .action-bar.eval-open .eval-slot,
+  .action-bar.eval-open .end-slot { flex: 1 0 100%; }
   .move-slot button, .end-slot button, #evalBtn { flex: 1; padding: 6px 6px; font-size: 0.83rem; }
   .eval-mini-sel { max-width: 96px; font-size: 0.78rem; }
 }
@@ -946,7 +1007,6 @@ dialog::backdrop {
           <option value="flip" data-text="pvpOrientFlip">Auto-flip (phone)</option>
         </select>
         <button id="pvpRulesBtn" type="button" class="mini-pill" hidden data-text="pvpRulesBtn">Rules</button>
-        <select id="language" aria-label="Language"></select>
         <button id="quickShareBtn" type="button" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5l7 7-7 7"/><path d="M21 12H10a7 7 0 0 0-7 7v1"/></svg></button>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
@@ -964,6 +1024,7 @@ dialog::backdrop {
     <div class="status-bar" role="status" aria-live="polite">
       <span id="statusText"></span>
       <div class="status-right">
+        <button id="pvpActionsBtn" type="button" class="mini-pill" hidden data-text="pvpActionsBtn">Draw / Resign</button>
         <button id="impasseBtn" type="button" class="mini-pill accent-pill" hidden data-text="declareImpasse">Declare Impasse</button>
         <button id="resumeAiBtn" type="button" class="mini-pill" hidden data-text="resumeAiFromHere">▶ Let AI move</button>
         <button id="backToStudyBtn" type="button" class="mini-pill" hidden data-text="backToStudy">↩ Back to study</button>
@@ -1107,6 +1168,10 @@ dialog::backdrop {
           <option value="intl" data-text="pieceStyleIntl">Intl (K R B)</option>
         </select>
       </div>
+      <div class="menu-row">
+        <label for="language" data-text="menuLanguage">Language</label>
+        <select id="language" aria-label="Language"></select>
+      </div>
     </div>
   </dialog>
 
@@ -1115,6 +1180,7 @@ dialog::backdrop {
       <h2 data-text="newGameTitle">New Game</h2>
       <button type="button" class="icon-close" data-close-dialog="newGameDialog" aria-label="Close">×</button>
     </div>
+    <p id="newGameOnlineNote" class="modal-note" hidden data-text="newGameOnlineNote">Starting a new game will leave the current online room.</p>
     <div class="menu-list">
       <button id="newSenteBtn" type="button" class="menu-item primary-btn" data-text="playAsSente">Play as Sente ☗ (First)</button>
       <button id="newGoteBtn" type="button" class="menu-item" data-text="playAsGote">Play as Gote ☖ (Second)</button>
@@ -1231,7 +1297,8 @@ dialog::backdrop {
     <div id="shareQrBox" class="qr-box"></div>
     <p id="shareUrlLabel" class="share-url" dir="ltr"></p>
     <div class="btn-row">
-      <button id="shareNativeBtn" type="button" class="primary-btn" data-text="shareNative">Share…</button>
+      <button id="sharePositionBtn" type="button" class="primary-btn" data-text="sharePositionBtn">Share This Position</button>
+      <button id="shareNativeBtn" type="button" data-text="shareAppBtn">Share Shogi App</button>
       <button id="shareCopyLinkBtn" type="button" data-text="shareCopyLink">Copy Link</button>
       <button id="shareCopySfenBtn" type="button" data-text="shareCopySfen">Copy SFEN</button>
       <button id="shareCopyKifBtn" type="button" data-text="shareCopyKif">Copy KIF</button>
@@ -1282,7 +1349,7 @@ SOFTWARE.</pre></details>
 
   <div id="appToast" popover="manual" class="app-toast" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -1356,7 +1423,9 @@ const messages = {
     menuSetup: 'Endgame / Tsume Setup',
     menuIo: 'Save / Load Record (SFEN / KIF / CSA)',
     menuPieceStyle: 'Piece Labels',
+    menuLanguage: 'Language',
     newGameTitle: 'New Game',
+    newGameOnlineNote: 'Starting a new game will leave the current online room.',
     playAsSente: 'Play as Sente ☗ (First)',
     playAsGote: 'Play as Gote ☖ (Second)',
     startNewGame: 'Start Game',
@@ -1372,6 +1441,7 @@ const messages = {
     studyGuess: 'Guess',
     studyGuessRight: 'Correct! {move}',
     studyGuessWrong: 'Try again (hint: {hint})',
+    studyGuessDropHint: 'Drop {piece}',
     studyPlayFromHere: 'Play from here',
     studyPickAnother: 'Library',
     studyExit: 'Exit Study',
@@ -1400,6 +1470,8 @@ const messages = {
     ioImportOk: 'Record loaded ({n} moves)',
     ioImportErr: 'Could not parse record. Check SFEN / KIF / CSA format.',
     shareTitle: 'Share Game',
+    sharePositionBtn: 'Share This Position',
+    shareAppBtn: 'Share Shogi App',
     shareNative: 'Share…',
     shareAppText: 'Play offline Japanese Chess (Shogi) with 6-level AI, Tsume-Shogi & P2P.',
     shareCopyLink: 'Copy Link',
@@ -1423,6 +1495,7 @@ const messages = {
     pvpStatusLocalLost: 'Your connection dropped',
     pvpStatusOppTimeout: 'Opponent timed out',
     pvpRulesBtn: 'Rules',
+    pvpActionsBtn: 'Draw / Resign',
     pvpRulesTitle: '2-Player Rules & Computer Assist',
     pvpUndoRule: 'Undo Policy',
     pvpUndoConsent: 'Ask opponent',
@@ -1543,7 +1616,9 @@ const messages = {
     menuSetup: '擺殘局／擺詰將棋',
     menuIo: '存／讀棋譜（SFEN / KIF / CSA）',
     menuPieceStyle: '駒字樣式',
+    menuLanguage: '語言',
     newGameTitle: '開新一局',
+    newGameOnlineNote: '開新一局將會離開目前的線上連線房間。',
     playAsSente: '執先手 ☗（先走）',
     playAsGote: '執後手 ☖（後走）',
     startNewGame: '開始對局',
@@ -1559,6 +1634,7 @@ const messages = {
     studyGuess: '猜著練習',
     studyGuessRight: '猜對了！{move}',
     studyGuessWrong: '再試試看（提示：{hint}）',
+    studyGuessDropHint: '{piece}打',
     studyPlayFromHere: '從此步開打',
     studyPickAnother: '切換棋譜',
     studyExit: '離開打譜',
@@ -1587,6 +1663,8 @@ const messages = {
     ioImportOk: '已匯入棋譜（共 {n} 手）',
     ioImportErr: '無法解析棋譜，請確認 SFEN / KIF / CSA 格式。',
     shareTitle: '分享對局',
+    sharePositionBtn: '分享這盤棋',
+    shareAppBtn: '推薦將棋給朋友',
     shareNative: '系統分享…',
     shareAppText: '推薦這款離線將棋 Web App：6 級 AI、局勢評估、名局打譜與詰將棋、連線雙人。',
     shareCopyLink: '複製連結',
@@ -1610,6 +1688,7 @@ const messages = {
     pvpStatusLocalLost: '我方網路連線中斷',
     pvpStatusOppTimeout: '對方連線逾時',
     pvpRulesBtn: '對局規則',
+    pvpActionsBtn: '和棋／認輸',
     pvpRulesTitle: '雙人對戰規則與電腦輔助',
     pvpUndoRule: '悔棋規則',
     pvpUndoConsent: '須對方同意',
@@ -1730,7 +1809,9 @@ const messages = {
     menuSetup: '摆残局／摆诘将棋',
     menuIo: '存／读棋谱（SFEN / KIF / CSA）',
     menuPieceStyle: '驹字样式',
+    menuLanguage: '语言',
     newGameTitle: '开新一局',
+    newGameOnlineNote: '开新一局将会离开当前的联机房间。',
     playAsSente: '执先手 ☗（先走）',
     playAsGote: '执后手 ☖（后走）',
     startNewGame: '开始对局',
@@ -1746,6 +1827,7 @@ const messages = {
     studyGuess: '猜着练习',
     studyGuessRight: '猜对了！{move}',
     studyGuessWrong: '再试试看（提示：{hint}）',
+    studyGuessDropHint: '{piece}打',
     studyPlayFromHere: '从此步开打',
     studyPickAnother: '切换棋谱',
     studyExit: '离开打谱',
@@ -1774,6 +1856,8 @@ const messages = {
     ioImportOk: '已导入棋谱（共 {n} 手）',
     ioImportErr: '无法解析棋谱，请确认 SFEN / KIF / CSA 格式。',
     shareTitle: '分享对局',
+    sharePositionBtn: '分享这盘棋',
+    shareAppBtn: '推荐将棋给朋友',
     shareNative: '系统分享…',
     shareAppText: '推荐这款离线将棋 Web App：6 级 AI、局势评估、名局打谱与诘将棋、联机双人。',
     shareCopyLink: '复制链接',
@@ -1797,6 +1881,7 @@ const messages = {
     pvpStatusLocalLost: '我方网络连接中断',
     pvpStatusOppTimeout: '对方连接超时',
     pvpRulesBtn: '对局规则',
+    pvpActionsBtn: '和棋／认输',
     pvpRulesTitle: '双人对战规则与电脑辅助',
     pvpUndoRule: '悔棋规则',
     pvpUndoConsent: '须对方同意',
@@ -1917,7 +2002,9 @@ const messages = {
     menuSetup: '局面編集・詰将棋作成',
     menuIo: '棋譜入出力（SFEN / KIF / CSA）',
     menuPieceStyle: '駒の表記',
+    menuLanguage: '言語',
     newGameTitle: '新規対局',
+    newGameOnlineNote: '新規対局を開始すると現在のオンライン部屋から退室します。',
     playAsSente: '先手 ☗ で指す',
     playAsGote: '後手 ☖ で指す',
     startNewGame: '対局開始',
@@ -1933,6 +2020,7 @@ const messages = {
     studyGuess: '次の一手',
     studyGuessRight: '正解！{move}',
     studyGuessWrong: '不正解（ヒント：{hint}）',
+    studyGuessDropHint: '{piece}打',
     studyPlayFromHere: 'この局面から対局',
     studyPickAnother: '一覧から選ぶ',
     studyExit: '終了',
@@ -1961,6 +2049,8 @@ const messages = {
     ioImportOk: '棋譜を読み込みました（{n}手）',
     ioImportErr: '棋譜を解析できませんでした。',
     shareTitle: '対局を共有',
+    sharePositionBtn: 'この局面を共有',
+    shareAppBtn: '将棋アプリを共有',
     shareNative: '共有…',
     shareAppText: '6段階AI・形勢評価・名局・詰将棋・P2P対戦対応のオフライン将棋 Web アプリ。',
     shareCopyLink: 'リンクをコピー',
@@ -1984,6 +2074,7 @@ const messages = {
     pvpStatusLocalLost: '自分の接続が切れました',
     pvpStatusOppTimeout: '相手がタイムアウトしました',
     pvpRulesBtn: '対局ルール',
+    pvpActionsBtn: '引分／投了',
     pvpRulesTitle: '二人対局ルールとAI補助',
     pvpUndoRule: '待った',
     pvpUndoConsent: '相手の承認制',
@@ -5998,6 +6089,45 @@ if (typeof module !== 'undefined' && module.exports) {
     return copyText(cleanUrl, anchorEl);
   }
 
+  async function shareCurrentPosition(anchorEl = null) {
+    const url = $('shareUrlLabel') ? $('shareUrlLabel').textContent : buildCleanPublicUrl();
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: t('appTitle'),
+          text: t('shareAppText'),
+          url
+        });
+        return true;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return false;
+      }
+    }
+    return copyText(url, anchorEl);
+  }
+
+  function updatePromoDialogLabels(proMove) {
+    const yesBtn = $('promoYesBtn');
+    const noBtn = $('promoNoBtn');
+    if (!yesBtn || !noBtn || !proMove) return;
+    const basePt = E.pieceType(proMove.piece);
+    const proPt = E.promoteType(basePt);
+    const unproLbl = pieceStyle === 'intl' ? (E.INTL_LABEL[basePt] || '?') : (E.KANJI_ONE[basePt] || '?');
+    const proLbl = pieceStyle === 'intl' ? (E.INTL_LABEL[proPt] || '?') : (E.KANJI_ONE[proPt] || '?');
+
+    yesBtn.textContent = t('promoteYes');
+    const proBadge = document.createElement('span');
+    proBadge.className = 'promo-badge';
+    proBadge.textContent = proLbl;
+    yesBtn.appendChild(proBadge);
+
+    noBtn.textContent = t('promoteNo');
+    const unproBadge = document.createElement('span');
+    unproBadge.className = 'promo-badge is-unpro';
+    unproBadge.textContent = unproLbl;
+    noBtn.appendChild(unproBadge);
+  }
+
   // Global error escape hatch (never white-screen, never interferes with normal play)
   let errorShown = false;
   function showErrorBanner() {
@@ -6466,7 +6596,9 @@ if (typeof module !== 'undefined' && module.exports) {
   function renderKomadai() {
     const topSide = flipped ? 'b' : 'w';
     const botSide = flipped ? 'w' : 'b';
-    renderSingleKomadai($('komadaiTop'), topSide);
+    const topEl = $('komadaiTop');
+    if (topEl) topEl.classList.toggle('is-face-to-face', mode === 'local' && localOrient === 'face');
+    renderSingleKomadai(topEl, topSide);
     renderSingleKomadai($('komadaiBottom'), botSide);
   }
 
@@ -6615,7 +6747,16 @@ if (typeof module !== 'undefined' && module.exports) {
       statusBar.classList.toggle('is-check', mode !== 'setup' && !st.winner && E.isInCheck(st.board, st.turn));
     }
 
-    // Nyugyoku Impasse button
+    // Nyugyoku Impasse & Online P2P Draw/Resign action buttons
+    const pvpActionsBtn = $('pvpActionsBtn');
+    if (pvpActionsBtn) {
+      pvpActionsBtn.hidden = !(mode === 'online' && !st.winner);
+    }
+    if (mode !== 'online' || st.winner) {
+      const drBar = $('pvpDrawResignBar');
+      if (drBar) drBar.hidden = true;
+    }
+
     const impasseBtn = $('impasseBtn');
     if (impasseBtn) {
       impasseBtn.hidden = !(mode !== 'setup' && mode !== 'spectate' && isViewingLatest() && E.canDeclareImpasse(st) && canHumanControl(st.turn));
@@ -6657,8 +6798,11 @@ if (typeof module !== 'undefined' && module.exports) {
     evalBtn.disabled = !assistAllowed;
     evalBtn.setAttribute('aria-pressed', evalActive ? 'true' : 'false');
     evalBtn.querySelector('.btn-label').textContent = evalActive ? t('evalStop') : t('evaluate');
-    $('evalSelfSelect').hidden = (mode === 'online');
-    $('evalOpponentSelect').hidden = (mode !== 'ai');
+    const showEvalSelf = evalActive && mode !== 'online';
+    const showEvalOpp = evalActive && mode === 'ai';
+    $('evalSelfSelect').hidden = !showEvalSelf;
+    $('evalOpponentSelect').hidden = !showEvalOpp;
+    $('playBar').classList.toggle('eval-open', showEvalSelf || showEvalOpp);
 
     // Study bar info
     if (mode === 'study' && studyGame) {
@@ -6737,11 +6881,12 @@ if (typeof module !== 'undefined' && module.exports) {
         return;
       }
       if (matching.length === 2) {
-        // Optional promotion! Open promotion dialog
+        // Optional promotion! Open promotion dialog with visual piece preview
         pendingPromo = {
           pro: matching.find(m => m.promote),
           unpro: matching.find(m => !m.promote)
         };
+        updatePromoDialogLabels(pendingPromo.pro);
         $('promoDialog').showModal();
         return;
       }
@@ -6779,7 +6924,17 @@ if (typeof module !== 'undefined' && module.exports) {
         if (evalActive) triggerEval();
       } else if (expectedUsi) {
         const expMove = E.usiToMove(currentState(), expectedUsi);
-        const hint = expMove ? (expMove.drop ? E.KANJI_ONE[expMove.drop] + '打' : E.KANJI_ONE[E.pieceType(expMove.piece)]) : expectedUsi;
+        let hint = expectedUsi;
+        if (expMove) {
+          if (expMove.drop) {
+            hint = pieceStyle === 'intl'
+              ? (E.INTL_LABEL[expMove.drop] || '?') + '*'
+              : t('studyGuessDropHint', { piece: E.KANJI_ONE[expMove.drop] || '?' });
+          } else {
+            const pt = E.pieceType(expMove.piece);
+            hint = pieceStyle === 'intl' ? (E.INTL_LABEL[pt] || '?') : (E.KANJI_ONE[pt] || '?');
+          }
+        }
         showToast(t('studyGuessWrong', { hint }), $('studyGuessBtn'));
       }
       return;
@@ -7042,6 +7197,7 @@ if (typeof module !== 'undefined' && module.exports) {
     pvpWaitingConsent = false;
     pvpPendingRequest = null;
     $('pvpConsentBanner').hidden = true;
+    $('pvpDrawResignBar').hidden = true;
     $('pvpActiveInfo').hidden = true;
   }
 
@@ -7243,6 +7399,7 @@ if (typeof module !== 'undefined' && module.exports) {
         if (document.querySelector('dialog[open]')) return;
         let handled = false;
         if (!$('copyFallbackRow').hidden) { $('copyFallbackRow').hidden = true; handled = true; }
+        if (!$('pvpDrawResignBar').hidden) { $('pvpDrawResignBar').hidden = true; handled = true; }
         const toast = $('appToast');
         if (toast && toast.classList.contains('is-visible')) { hideToast(); handled = true; }
         if (selectedSq >= 0 || selectedHandPt > 0) {
@@ -7359,17 +7516,21 @@ if (typeof module !== 'undefined' && module.exports) {
       if (evalActive) triggerEval();
     });
 
-    $('newGameQuickBtn').addEventListener('click', () => $('newGameDialog').showModal());
+    $('newGameQuickBtn').addEventListener('click', () => {
+      const note = $('newGameOnlineNote');
+      if (note) note.hidden = !(mode === 'online' || mode === 'spectate');
+      $('newGameDialog').showModal();
+    });
     $('menuBtn').addEventListener('click', () => $('menuDialog').showModal());
 
-    // New Game dialog
+    // New Game dialog (preserve local 2P mode when already in local; otherwise start vs AI)
     $('newSenteBtn').addEventListener('click', () => {
       $('newGameDialog').close();
-      startFreshGame('ai', 'b');
+      startFreshGame(mode === 'local' ? 'local' : 'ai', 'b');
     });
     $('newGoteBtn').addEventListener('click', () => {
       $('newGameDialog').close();
-      startFreshGame('ai', 'w');
+      startFreshGame(mode === 'local' ? 'local' : 'ai', 'w');
     });
 
     // Menu dialog
@@ -7505,7 +7666,8 @@ if (typeof module !== 'undefined' && module.exports) {
       showToast(t('ioImportOk', { n: res.moves.length }), e.currentTarget);
     });
 
-    // Share dialog (R053 native share with clean-URL fallback + 1.8s toast)
+    // Share dialog (explicit split: current position/room vs clean App home URL)
+    $('sharePositionBtn').addEventListener('click', e => shareCurrentPosition(e.currentTarget));
     $('shareNativeBtn').addEventListener('click', e => shareCleanApp(e.currentTarget));
     $('shareCopyLinkBtn').addEventListener('click', e => copyText($('shareUrlLabel').textContent, e.currentTarget));
     $('shareCopySfenBtn').addEventListener('click', e => {
@@ -7517,6 +7679,31 @@ if (typeof module !== 'undefined' && module.exports) {
     $('shareRoomSpectateBtn').addEventListener('click', e => copyText(buildShareUrl({ spectate: pvpRoomCode }), e.currentTarget));
 
     // P2P dialog & banners
+    $('pvpActionsBtn').addEventListener('click', () => {
+      const bar = $('pvpDrawResignBar');
+      if (bar) bar.hidden = !bar.hidden;
+    });
+    $('pvpBarDrawBtn').addEventListener('click', e => {
+      $('pvpDrawResignBar').hidden = true;
+      if (mode === 'online' && pvpSession && pvpSession.isConnected() && !currentState().winner) {
+        pvpSession.send({ type: 'req_draw' });
+        showToast(t('pvpWaitingConsent'), e.currentTarget);
+      }
+    });
+    $('pvpBarResignBtn').addEventListener('click', () => {
+      $('pvpDrawResignBar').hidden = true;
+      const st = currentState();
+      if (mode === 'online' && pvpSession && !st.winner) {
+        pvpSession.send({ type: 'resign' });
+        st.winner = E.otherSide(pvpMySide);
+        st.reason = 'resign';
+        broadcastSpectatorState();
+        renderAll();
+      }
+    });
+    $('pvpBarCancelBtn').addEventListener('click', () => {
+      $('pvpDrawResignBar').hidden = true;
+    });
     $('pvpRulesBtn').addEventListener('click', () => {
       $('ruleUndoSelect').value = pvpRules.undo;
       $('ruleAssistSelect').value = pvpRules.assist;
@@ -7584,7 +7771,7 @@ if (typeof module !== 'undefined' && module.exports) {
     studyReturnSnapshot = null;
     mode = newMode;
     humanSide = side;
-    flipped = (newMode === 'ai' && side === 'w');
+    flipped = (newMode === 'ai' && side === 'w') || (newMode === 'local' && localOrient === 'same' && side === 'w');
     loadFromSfenAndUsi(E.INITIAL_SFEN, []);
     selectedSq = -1;
     selectedHandPt = 0;
