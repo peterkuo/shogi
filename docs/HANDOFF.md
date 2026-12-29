@@ -93,3 +93,7 @@ node tools/calibrate-levels.mjs
 node tools/smoke.mjs
 node tools/preview.mjs 4186 --lan 192.168.1.25
 ```
+
+## v006 回歸檢查
+
+切桌時撤銷單人 AI，防止舊局干預新局。R252 檢查局面與控制權，保留正常單人回合。
